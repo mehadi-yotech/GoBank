@@ -1,0 +1,47 @@
+version: "2"
+
+sql:
+  - engine: "postgresql"
+    queries: "sql/queries/stripe_account/"
+    schema: "migrations/"
+    gen:
+      go:
+        package: "stripe_account"
+        out: "internal/modules/stripe_account/postgres/sqlc"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_db_tags: true
+        emit_empty_slices: true
+        overrides: &default_overrides
+          - db_type: "timestamptz"
+            go_type: "time.Time"
+          - db_type: "jsonb"
+            go_type: "json.RawMessage"
+          - db_type: "uuid"
+            go_type: "string"
+
+#  - engine: "postgresql"
+#    queries: "sql/queries/stripe_payment/"
+#    schema: "migrations/"
+#    gen:
+#      go:
+#        package: "stripe_payment"
+#        out: "internal/modules/stripe_payment/postgres/sqlc"
+#        sql_package: "pgx/v5"
+#        emit_json_tags: true
+#        emit_db_tags: true
+#        emit_empty_slices: true
+#        overrides: *default_overrides
+#
+#  - engine: "postgresql"
+#    queries: "sql/queries/stripe_card_issuing/"
+#    schema: "migrations/"
+#    gen:
+#      go:
+#        package: "stripe_card_issuing"
+#        out: "internal/modules/stripe_card_issuing/postgres/sqlc"
+#        sql_package: "pgx/v5"
+#        emit_json_tags: true
+#        emit_db_tags: true
+#        emit_empty_slices: true
+#        overrides: *default_overrides
