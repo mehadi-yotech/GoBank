@@ -24,7 +24,7 @@ func (q *Queries) CountOwnersByAccountID(ctx context.Context, stripeAccountID st
 }
 
 const deleteOwnerByID = `-- name: DeleteOwnerByID :one
-DELETE FROM stripe_account_owners WHERE id = $1 RETURNING id, stripe_account_id, fname, lname, email, phone, dob, address_line1, address_line2, address_city, address_state, address_postal_code, address_country, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship_director, relationship_representative, relationship_owner, relationship_executive, relationship_title, relationship_percent_ownership, created_at, updated_at
+DELETE FROM stripe_account_owners WHERE id = $1 RETURNING id, stripe_account_id, fname, lname, email, phone, dob, address, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship, created_at, updated_at
 `
 
 // Maps: removing an owner
@@ -39,22 +39,12 @@ func (q *Queries) DeleteOwnerByID(ctx context.Context, id int64) (StripeAccountO
 		&i.Email,
 		&i.Phone,
 		&i.Dob,
-		&i.AddressLine1,
-		&i.AddressLine2,
-		&i.AddressCity,
-		&i.AddressState,
-		&i.AddressPostalCode,
-		&i.AddressCountry,
+		&i.Address,
 		&i.Percentage,
 		&i.IsMainOwner,
 		&i.StripePersonID,
 		&i.SourceTempUserIDFlag,
-		&i.RelationshipDirector,
-		&i.RelationshipRepresentative,
-		&i.RelationshipOwner,
-		&i.RelationshipExecutive,
-		&i.RelationshipTitle,
-		&i.RelationshipPercentOwnership,
+		&i.Relationship,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -72,9 +62,18 @@ func (q *Queries) DeleteOwnersByAccountID(ctx context.Context, stripeAccountID s
 }
 
 const getOwnerByID = `-- name: GetOwnerByID :one
-SELECT id, stripe_account_id, fname, lname, email, phone, dob, address_line1, address_line2, address_city, address_state, address_postal_code, address_country, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship_director, relationship_representative, relationship_owner, relationship_executive, relationship_title, relationship_percent_ownership, created_at, updated_at FROM stripe_account_owners WHERE id = $1
+
+SELECT id, stripe_account_id, fname, lname, email, phone, dob, address, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship, created_at, updated_at FROM stripe_account_owners WHERE id = $1
 `
 
+// =============================================================================
+// QUERIES: stripe_account_owners table
+// Source: global/Model/Stripe/StripeAccountModel.js (connectAccountOwnerSchema)
+//
+// `address` and `relationship` are JSONB columns because the source document
+// nests both as objects. They are passed in and out as JSON, so a role added to
+// Stripe does not need a migration.
+// =============================================================================
 // Maps: finding a specific owner by ID
 func (q *Queries) GetOwnerByID(ctx context.Context, id int64) (StripeAccountOwner, error) {
 	row := q.db.QueryRow(ctx, getOwnerByID, id)
@@ -87,22 +86,12 @@ func (q *Queries) GetOwnerByID(ctx context.Context, id int64) (StripeAccountOwne
 		&i.Email,
 		&i.Phone,
 		&i.Dob,
-		&i.AddressLine1,
-		&i.AddressLine2,
-		&i.AddressCity,
-		&i.AddressState,
-		&i.AddressPostalCode,
-		&i.AddressCountry,
+		&i.Address,
 		&i.Percentage,
 		&i.IsMainOwner,
 		&i.StripePersonID,
 		&i.SourceTempUserIDFlag,
-		&i.RelationshipDirector,
-		&i.RelationshipRepresentative,
-		&i.RelationshipOwner,
-		&i.RelationshipExecutive,
-		&i.RelationshipTitle,
-		&i.RelationshipPercentOwnership,
+		&i.Relationship,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -110,7 +99,7 @@ func (q *Queries) GetOwnerByID(ctx context.Context, id int64) (StripeAccountOwne
 }
 
 const getOwnerByStripePersonID = `-- name: GetOwnerByStripePersonID :one
-SELECT id, stripe_account_id, fname, lname, email, phone, dob, address_line1, address_line2, address_city, address_state, address_postal_code, address_country, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship_director, relationship_representative, relationship_owner, relationship_executive, relationship_title, relationship_percent_ownership, created_at, updated_at FROM stripe_account_owners WHERE stripe_person_id = $1
+SELECT id, stripe_account_id, fname, lname, email, phone, dob, address, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship, created_at, updated_at FROM stripe_account_owners WHERE stripe_person_id = $1
 `
 
 // Maps: finding owner by their Stripe person ID
@@ -125,22 +114,12 @@ func (q *Queries) GetOwnerByStripePersonID(ctx context.Context, stripePersonID p
 		&i.Email,
 		&i.Phone,
 		&i.Dob,
-		&i.AddressLine1,
-		&i.AddressLine2,
-		&i.AddressCity,
-		&i.AddressState,
-		&i.AddressPostalCode,
-		&i.AddressCountry,
+		&i.Address,
 		&i.Percentage,
 		&i.IsMainOwner,
 		&i.StripePersonID,
 		&i.SourceTempUserIDFlag,
-		&i.RelationshipDirector,
-		&i.RelationshipRepresentative,
-		&i.RelationshipOwner,
-		&i.RelationshipExecutive,
-		&i.RelationshipTitle,
-		&i.RelationshipPercentOwnership,
+		&i.Relationship,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -148,15 +127,12 @@ func (q *Queries) GetOwnerByStripePersonID(ctx context.Context, stripePersonID p
 }
 
 const getOwnersByAccountID = `-- name: GetOwnersByAccountID :many
-
-SELECT id, stripe_account_id, fname, lname, email, phone, dob, address_line1, address_line2, address_city, address_state, address_postal_code, address_country, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship_director, relationship_representative, relationship_owner, relationship_executive, relationship_title, relationship_percent_ownership, created_at, updated_at FROM stripe_account_owners WHERE stripe_account_id = $1 ORDER BY created_at DESC
+SELECT id, stripe_account_id, fname, lname, email, phone, dob, address, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship, created_at, updated_at FROM stripe_account_owners WHERE stripe_account_id = $1 ORDER BY is_main_owner DESC, created_at ASC
 `
 
-// =============================================================================
-// QUERIES: stripe_account_owners table
-// Source: global/Model/Stripe/StripeAccountModel.js (connectAccountOwnerSchema)
-// =============================================================================
-// Maps: getStripeAccount response — owners are part of account response
+// Maps: getStripeAccount response — owners are part of account response.
+// Main owner first, then oldest, so the primary owner is stable regardless of
+// insertion order.
 func (q *Queries) GetOwnersByAccountID(ctx context.Context, stripeAccountID string) ([]StripeAccountOwner, error) {
 	rows, err := q.db.Query(ctx, getOwnersByAccountID, stripeAccountID)
 	if err != nil {
@@ -174,22 +150,12 @@ func (q *Queries) GetOwnersByAccountID(ctx context.Context, stripeAccountID stri
 			&i.Email,
 			&i.Phone,
 			&i.Dob,
-			&i.AddressLine1,
-			&i.AddressLine2,
-			&i.AddressCity,
-			&i.AddressState,
-			&i.AddressPostalCode,
-			&i.AddressCountry,
+			&i.Address,
 			&i.Percentage,
 			&i.IsMainOwner,
 			&i.StripePersonID,
 			&i.SourceTempUserIDFlag,
-			&i.RelationshipDirector,
-			&i.RelationshipRepresentative,
-			&i.RelationshipOwner,
-			&i.RelationshipExecutive,
-			&i.RelationshipTitle,
-			&i.RelationshipPercentOwnership,
+			&i.Relationship,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
@@ -207,40 +173,27 @@ const insertOwner = `-- name: InsertOwner :one
 INSERT INTO stripe_account_owners (
     stripe_account_id,
     fname, lname, email, phone, dob,
-    address_line1, address_line2, address_city,
-    address_state, address_postal_code, address_country,
-    percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag,
-    relationship_director, relationship_representative,
-    relationship_owner, relationship_executive,
-    relationship_title, relationship_percent_ownership
+    address, percentage, is_main_owner,
+    stripe_person_id, source_temp_user_id_flag,
+    relationship
 ) VALUES (
-             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22
-         ) RETURNING id, stripe_account_id, fname, lname, email, phone, dob, address_line1, address_line2, address_city, address_state, address_postal_code, address_country, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship_director, relationship_representative, relationship_owner, relationship_executive, relationship_title, relationship_percent_ownership, created_at, updated_at
+             $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12
+         ) RETURNING id, stripe_account_id, fname, lname, email, phone, dob, address, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship, created_at, updated_at
 `
 
 type InsertOwnerParams struct {
-	StripeAccountID              string      `db:"stripe_account_id" json:"stripe_account_id"`
-	Fname                        pgtype.Text `db:"fname" json:"fname"`
-	Lname                        pgtype.Text `db:"lname" json:"lname"`
-	Email                        pgtype.Text `db:"email" json:"email"`
-	Phone                        pgtype.Text `db:"phone" json:"phone"`
-	Dob                          pgtype.Text `db:"dob" json:"dob"`
-	AddressLine1                 pgtype.Text `db:"address_line1" json:"address_line1"`
-	AddressLine2                 pgtype.Text `db:"address_line2" json:"address_line2"`
-	AddressCity                  pgtype.Text `db:"address_city" json:"address_city"`
-	AddressState                 pgtype.Text `db:"address_state" json:"address_state"`
-	AddressPostalCode            pgtype.Text `db:"address_postal_code" json:"address_postal_code"`
-	AddressCountry               pgtype.Text `db:"address_country" json:"address_country"`
-	Percentage                   pgtype.Text `db:"percentage" json:"percentage"`
-	IsMainOwner                  pgtype.Bool `db:"is_main_owner" json:"is_main_owner"`
-	StripePersonID               pgtype.Text `db:"stripe_person_id" json:"stripe_person_id"`
-	SourceTempUserIDFlag         pgtype.Text `db:"source_temp_user_id_flag" json:"source_temp_user_id_flag"`
-	RelationshipDirector         pgtype.Bool `db:"relationship_director" json:"relationship_director"`
-	RelationshipRepresentative   pgtype.Bool `db:"relationship_representative" json:"relationship_representative"`
-	RelationshipOwner            pgtype.Bool `db:"relationship_owner" json:"relationship_owner"`
-	RelationshipExecutive        pgtype.Bool `db:"relationship_executive" json:"relationship_executive"`
-	RelationshipTitle            pgtype.Text `db:"relationship_title" json:"relationship_title"`
-	RelationshipPercentOwnership pgtype.Text `db:"relationship_percent_ownership" json:"relationship_percent_ownership"`
+	StripeAccountID      string      `db:"stripe_account_id" json:"stripe_account_id"`
+	Fname                pgtype.Text `db:"fname" json:"fname"`
+	Lname                pgtype.Text `db:"lname" json:"lname"`
+	Email                pgtype.Text `db:"email" json:"email"`
+	Phone                pgtype.Text `db:"phone" json:"phone"`
+	Dob                  pgtype.Text `db:"dob" json:"dob"`
+	Address              []byte      `db:"address" json:"address"`
+	Percentage           pgtype.Text `db:"percentage" json:"percentage"`
+	IsMainOwner          pgtype.Bool `db:"is_main_owner" json:"is_main_owner"`
+	StripePersonID       pgtype.Text `db:"stripe_person_id" json:"stripe_person_id"`
+	SourceTempUserIDFlag pgtype.Text `db:"source_temp_user_id_flag" json:"source_temp_user_id_flag"`
+	Relationship         []byte      `db:"relationship" json:"relationship"`
 }
 
 // Maps: adding an owner to an account
@@ -252,22 +205,12 @@ func (q *Queries) InsertOwner(ctx context.Context, arg InsertOwnerParams) (Strip
 		arg.Email,
 		arg.Phone,
 		arg.Dob,
-		arg.AddressLine1,
-		arg.AddressLine2,
-		arg.AddressCity,
-		arg.AddressState,
-		arg.AddressPostalCode,
-		arg.AddressCountry,
+		arg.Address,
 		arg.Percentage,
 		arg.IsMainOwner,
 		arg.StripePersonID,
 		arg.SourceTempUserIDFlag,
-		arg.RelationshipDirector,
-		arg.RelationshipRepresentative,
-		arg.RelationshipOwner,
-		arg.RelationshipExecutive,
-		arg.RelationshipTitle,
-		arg.RelationshipPercentOwnership,
+		arg.Relationship,
 	)
 	var i StripeAccountOwner
 	err := row.Scan(
@@ -278,22 +221,12 @@ func (q *Queries) InsertOwner(ctx context.Context, arg InsertOwnerParams) (Strip
 		&i.Email,
 		&i.Phone,
 		&i.Dob,
-		&i.AddressLine1,
-		&i.AddressLine2,
-		&i.AddressCity,
-		&i.AddressState,
-		&i.AddressPostalCode,
-		&i.AddressCountry,
+		&i.Address,
 		&i.Percentage,
 		&i.IsMainOwner,
 		&i.StripePersonID,
 		&i.SourceTempUserIDFlag,
-		&i.RelationshipDirector,
-		&i.RelationshipRepresentative,
-		&i.RelationshipOwner,
-		&i.RelationshipExecutive,
-		&i.RelationshipTitle,
-		&i.RelationshipPercentOwnership,
+		&i.Relationship,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -307,48 +240,26 @@ UPDATE stripe_account_owners SET
                                  email = COALESCE($4, email),
                                  phone = COALESCE($5, phone),
                                  dob = COALESCE($6, dob),
-                                 address_line1 = COALESCE($7, address_line1),
-                                 address_line2 = COALESCE($8, address_line2),
-                                 address_city = COALESCE($9, address_city),
-                                 address_state = COALESCE($10, address_state),
-                                 address_postal_code = COALESCE($11, address_postal_code),
-                                 address_country = COALESCE($12, address_country),
-                                 percentage = COALESCE($13, percentage),
-                                 is_main_owner = COALESCE($14, is_main_owner),
-                                 stripe_person_id = COALESCE($15, stripe_person_id),
-                                 relationship_director = COALESCE($16, relationship_director),
-                                 relationship_representative = COALESCE($17, relationship_representative),
-                                 relationship_owner = COALESCE($18, relationship_owner),
-                                 relationship_executive = COALESCE($19, relationship_executive),
-                                 relationship_title = COALESCE($20, relationship_title),
-                                 relationship_percent_ownership = COALESCE($21, relationship_percent_ownership),
+                                 address = COALESCE($7, address),
+                                 percentage = COALESCE($8, percentage),
+                                 stripe_person_id = COALESCE($9, stripe_person_id),
+                                 relationship = COALESCE($10, relationship),
                                  updated_at = NOW()
 WHERE id = $1
-    RETURNING id, stripe_account_id, fname, lname, email, phone, dob, address_line1, address_line2, address_city, address_state, address_postal_code, address_country, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship_director, relationship_representative, relationship_owner, relationship_executive, relationship_title, relationship_percent_ownership, created_at, updated_at
+    RETURNING id, stripe_account_id, fname, lname, email, phone, dob, address, percentage, is_main_owner, stripe_person_id, source_temp_user_id_flag, relationship, created_at, updated_at
 `
 
 type UpdateOwnerParams struct {
-	ID                           int64       `db:"id" json:"id"`
-	Fname                        pgtype.Text `db:"fname" json:"fname"`
-	Lname                        pgtype.Text `db:"lname" json:"lname"`
-	Email                        pgtype.Text `db:"email" json:"email"`
-	Phone                        pgtype.Text `db:"phone" json:"phone"`
-	Dob                          pgtype.Text `db:"dob" json:"dob"`
-	AddressLine1                 pgtype.Text `db:"address_line1" json:"address_line1"`
-	AddressLine2                 pgtype.Text `db:"address_line2" json:"address_line2"`
-	AddressCity                  pgtype.Text `db:"address_city" json:"address_city"`
-	AddressState                 pgtype.Text `db:"address_state" json:"address_state"`
-	AddressPostalCode            pgtype.Text `db:"address_postal_code" json:"address_postal_code"`
-	AddressCountry               pgtype.Text `db:"address_country" json:"address_country"`
-	Percentage                   pgtype.Text `db:"percentage" json:"percentage"`
-	IsMainOwner                  pgtype.Bool `db:"is_main_owner" json:"is_main_owner"`
-	StripePersonID               pgtype.Text `db:"stripe_person_id" json:"stripe_person_id"`
-	RelationshipDirector         pgtype.Bool `db:"relationship_director" json:"relationship_director"`
-	RelationshipRepresentative   pgtype.Bool `db:"relationship_representative" json:"relationship_representative"`
-	RelationshipOwner            pgtype.Bool `db:"relationship_owner" json:"relationship_owner"`
-	RelationshipExecutive        pgtype.Bool `db:"relationship_executive" json:"relationship_executive"`
-	RelationshipTitle            pgtype.Text `db:"relationship_title" json:"relationship_title"`
-	RelationshipPercentOwnership pgtype.Text `db:"relationship_percent_ownership" json:"relationship_percent_ownership"`
+	ID             int64       `db:"id" json:"id"`
+	Fname          pgtype.Text `db:"fname" json:"fname"`
+	Lname          pgtype.Text `db:"lname" json:"lname"`
+	Email          pgtype.Text `db:"email" json:"email"`
+	Phone          pgtype.Text `db:"phone" json:"phone"`
+	Dob            pgtype.Text `db:"dob" json:"dob"`
+	Address        []byte      `db:"address" json:"address"`
+	Percentage     pgtype.Text `db:"percentage" json:"percentage"`
+	StripePersonID pgtype.Text `db:"stripe_person_id" json:"stripe_person_id"`
+	Relationship   []byte      `db:"relationship" json:"relationship"`
 }
 
 // Maps: updating owner details
@@ -360,21 +271,10 @@ func (q *Queries) UpdateOwner(ctx context.Context, arg UpdateOwnerParams) (Strip
 		arg.Email,
 		arg.Phone,
 		arg.Dob,
-		arg.AddressLine1,
-		arg.AddressLine2,
-		arg.AddressCity,
-		arg.AddressState,
-		arg.AddressPostalCode,
-		arg.AddressCountry,
+		arg.Address,
 		arg.Percentage,
-		arg.IsMainOwner,
 		arg.StripePersonID,
-		arg.RelationshipDirector,
-		arg.RelationshipRepresentative,
-		arg.RelationshipOwner,
-		arg.RelationshipExecutive,
-		arg.RelationshipTitle,
-		arg.RelationshipPercentOwnership,
+		arg.Relationship,
 	)
 	var i StripeAccountOwner
 	err := row.Scan(
@@ -385,22 +285,12 @@ func (q *Queries) UpdateOwner(ctx context.Context, arg UpdateOwnerParams) (Strip
 		&i.Email,
 		&i.Phone,
 		&i.Dob,
-		&i.AddressLine1,
-		&i.AddressLine2,
-		&i.AddressCity,
-		&i.AddressState,
-		&i.AddressPostalCode,
-		&i.AddressCountry,
+		&i.Address,
 		&i.Percentage,
 		&i.IsMainOwner,
 		&i.StripePersonID,
 		&i.SourceTempUserIDFlag,
-		&i.RelationshipDirector,
-		&i.RelationshipRepresentative,
-		&i.RelationshipOwner,
-		&i.RelationshipExecutive,
-		&i.RelationshipTitle,
-		&i.RelationshipPercentOwnership,
+		&i.Relationship,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

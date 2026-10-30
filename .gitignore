@@ -1,1 +1,20 @@
+# Local secrets — never commit
 .env
+.env.*
+!.env.example
+
+# Local migration runner binary (51MB static ELF; use `make migrate` instead)
+migrate
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Build output
+bin/
+*.exe
+
+# OS
+.DS_Store

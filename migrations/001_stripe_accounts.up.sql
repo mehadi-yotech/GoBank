@@ -152,16 +152,19 @@ CREATE TABLE stripe_bank_details (
                                      stripe_account_id           TEXT NOT NULL REFERENCES stripe_accounts(account_id) ON DELETE CASCADE,
 
     -- ---- Bank fields (lines 213-226) ----
+    -- Column names are quoted and camelCase to match the Mongo field names in
+    -- the JS model (bankSortCode / bankAccountNumber / dateAdded), so the
+    -- repository can round-trip documents without a rename map.
                                      rid                         TEXT,
-                                     bank_sort_code              TEXT,                            -- encrypted
-                                     bank_account_number         TEXT,                            -- encrypted
+                                     "bankSortCode"              TEXT,                            -- encrypted
+                                     "bankAccountNumber"         TEXT,                            -- encrypted
                                      account_holder_name         TEXT,                            -- encrypted
                                      user_id                     TEXT,                            -- ObjectId in Mongo → TEXT in Postgres
                                      acc_country                 TEXT NOT NULL,
                                      acc_currency                TEXT NOT NULL DEFAULT 'GBP',
                                      stripe_bank_account_id      TEXT,                            -- Stripe external account ID
                                      is_default                  BOOLEAN DEFAULT FALSE,
-                                     date_added                  TEXT,
+                                     "dateAdded"                 TEXT,
                                      status                      TEXT,
                                      metadata                    JSONB DEFAULT '{}',              -- Mixed → JSONB
                                      available_payout_methods    JSONB DEFAULT '[]',              -- Array → JSONB
@@ -197,12 +200,10 @@ CREATE TABLE stripe_account_owners (
                                        dob                         TEXT DEFAULT '',                 -- encrypted
 
     -- ---- Address (lines 238-245) ----
-                                       address_line1               TEXT DEFAULT '',
-                                       address_line2               TEXT DEFAULT '',
-                                       address_city                TEXT DEFAULT '',
-                                       address_state               TEXT DEFAULT '',
-                                       address_postal_code         TEXT DEFAULT '',
-                                       address_country             TEXT DEFAULT '',
+    -- Stored as JSONB because the source document nests these under a single
+    -- `address` object (AddressSchema) rather than flattening them, which the
+    -- previous column-per-line layout could not represent losslessly.
+                                       address                     JSONB DEFAULT '{}'::jsonb,
 
     -- ---- Ownership info (lines 246-249) ----
                                        percentage                  TEXT DEFAULT '',
@@ -211,12 +212,10 @@ CREATE TABLE stripe_account_owners (
                                        source_temp_user_id_flag    TEXT DEFAULT '',
 
     -- ---- Relationship (lines 250-257) ----
-                                       relationship_director       BOOLEAN DEFAULT FALSE,
-                                       relationship_representative BOOLEAN DEFAULT FALSE,
-                                       relationship_owner          BOOLEAN DEFAULT FALSE,
-                                       relationship_executive      BOOLEAN DEFAULT FALSE,
-                                       relationship_title          TEXT DEFAULT '',
-                                       relationship_percent_ownership TEXT DEFAULT '',
+    -- JSONB for the same reason: the document nests a `relationship` object,
+    -- and percent_ownership is a decimal string there, which a NUMERIC column
+    -- would round when echoed back to Stripe.
+                                       relationship                JSONB DEFAULT '{}'::jsonb,
 
     -- ---- Timestamps ----
                                        created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),

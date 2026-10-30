@@ -177,14 +177,42 @@ WHERE account_id = $1
 
 -- name: AppendWebhookEventLog :one
 -- Maps: webhook processing — appends to webhook_events_logs JSONB array
--- Uses jsonb_array_append to add a new event to the log
+--
+-- Idempotent by event id: Stripe retries a webhook until it gets a 2xx, so the
+-- same event arrives repeatedly. Appending unconditionally duplicated entries
+-- and re-ran the side effects each time. The NOT EXISTS guard makes a repeat
+-- delivery a no-op.
+--
+-- The log is trimmed to the newest 250 entries. It previously grew without
+-- bound, and because the whole array is rewritten on every append the column
+-- got slower to update until it became a practical denial of service.
+--
+-- `updated_at` is only touched when an entry is actually added, so a retried
+-- webhook no longer makes the row look freshly modified.
 UPDATE stripe_accounts SET
-                           webhook_events_logs = CASE
-                                                     WHEN webhook_events_logs IS NULL THEN jsonb_build_array($2::jsonb)
-                                                     ELSE webhook_events_logs || jsonb_build_array($2::jsonb)
-                               END,
+                           webhook_events_logs = (
+                               SELECT CASE
+                                          -- Keep the newest 250 entries, in arrival order.
+                                          WHEN jsonb_array_length(combined) <= 250 THEN combined
+                                          ELSE (
+                                              SELECT jsonb_agg(value ORDER BY ord)
+                                              FROM jsonb_array_elements(combined) WITH ORDINALITY AS t(value, ord)
+                                              WHERE ord > jsonb_array_length(combined) - 250
+                                          )
+                                      END
+                               FROM (
+                                   SELECT COALESCE(webhook_events_logs, '[]'::jsonb)
+                                          || jsonb_build_array($2::jsonb) AS combined
+                               ) AS staged
+                           ),
                            updated_at = NOW()
 WHERE account_id = $1
+    -- Skip the update entirely for a duplicate delivery.
+    AND NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(webhook_events_logs, '[]'::jsonb)) AS elem
+        WHERE elem->>'event_id' = $2::jsonb->>'event_id'
+    )
     RETURNING *;
 
 -- name: AppendActivityLog :one
@@ -236,3 +264,26 @@ SELECT COUNT(*) FROM stripe_accounts WHERE rid = $1;
 -- name: GetAccountsByStatus :many
 -- Gets all accounts with a specific status (used for background jobs)
 SELECT * FROM stripe_accounts WHERE status = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3;
+
+-- name: AccountExistsByAccountID :one
+-- Exact-match existence check used to make account creation idempotent.
+--
+-- GetStripeAccountsCount cannot serve this: it performs an ILIKE '%' || $1 || '%'
+-- search, so "acct_1" would also match "acct_10" and report a false positive.
+SELECT EXISTS (
+    SELECT 1 FROM stripe_accounts WHERE account_id = $1
+);
+
+-- name: GetStripeAccountByRid :one
+-- Maps: looking up an account by the legacy rid (request id) during onboarding.
+--
+-- Deliberately filters on `deleted = false` rather than a status value. The
+-- pre-existing GetActiveStripeAccountByRID checks `status = 'active'`, but
+-- "active" is not a Stripe account status: the column holds values such as
+-- complete, restricted or details_submitted. Deletion is tracked separately by
+-- the `deleted` flag, so that predicate could only ever match a manually
+-- corrupted row.
+SELECT * FROM stripe_accounts
+WHERE rid = $1
+  AND COALESCE(deleted, FALSE) = FALSE
+LIMIT 1;

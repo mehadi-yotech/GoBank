@@ -10,9 +10,22 @@ services:
       POSTGRES_PASSWORD: mysecretpassword
       POSTGRES_DB: bankdb
     ports:
-      - "9998:5432"
+      - "9999:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  mongodb:
+    image: mongo:8.0
+    container_name: local_mongodb_8
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: secretpassword
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
 volumes:
   pgdata:
+  mongo_data:

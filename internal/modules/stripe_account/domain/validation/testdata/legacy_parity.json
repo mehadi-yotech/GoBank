@@ -1,0 +1,4877 @@
+{
+ "_comment": "Golden output captured from the legacy Node validator (v3/global/Validators/Stripe/StripeConnectAccountValidator.js). Regenerate with the parity harness; never hand-edit. Expectations are evaluated against a fixed clock of 2026-10-02T12:00:00Z.",
+ "fixed_now": "2026-10-02T12:00:00Z",
+ "case_count": 33,
+ "cases": [
+  {
+   "name": "valid_company",
+   "payload": {
+    "rid": "RID1",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "Acme",
+    "company_legal_business_name": "Acme Ltd",
+    "company_number": "12345678",
+    "company_phone": "+447123456789",
+    "company_url": "https://acme.co.uk",
+    "company_address": {
+     "address_line_1": "1 High St",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "ACME LTD",
+    "product_description": "Widgets",
+    "company_vat_id": "GB123456789",
+    "directors_data": [
+     {
+      "fname": "Ada",
+      "lname": "Lovelace",
+      "email": "ada@example.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "main_owner": true,
+      "address": {
+       "address_line_1": "12 Bell Lane",
+       "city": "Herts",
+       "postcode": "SG13 7DW"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+   }
+  },
+  {
+   "name": "valid_individual",
+   "payload": {
+    "rid": "RID2",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "Jane Doe",
+    "company_phone": "+447123456789",
+    "company_address": {
+     "address_line_1": "1 High St",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "JANE DOE",
+    "product_description": "Widgets",
+    "directors_data": [
+     {
+      "fname": "Jane",
+      "lname": "Doe",
+      "email": "jane@example.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "main_owner": true,
+      "address": {
+       "address_line_1": "12 Bell Lane",
+       "city": "Herts",
+       "postcode": "SG13 7DW"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+   }
+  },
+  {
+   "name": "empty_payload",
+   "payload": {},
+   "expected": {
+    "valid": false,
+    "error_count": 14,
+    "errors": [
+     {
+      "field": "rid",
+      "source_db_path": "business_detail.sn",
+      "normalized_key": "rid",
+      "stripe_paths": [
+       "metadata.rid"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Business reference id (rid) is required"
+     },
+     {
+      "field": "country",
+      "source_db_path": "(hardcoded \"GB\" in generate_connect_account_payload)",
+      "normalized_key": "country",
+      "stripe_paths": [
+       "identity.country",
+       "identity.business_details.address.country",
+       "configuration.merchant.support.address.country"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "country is required"
+     },
+     {
+      "field": "currency",
+      "source_db_path": "(hardcoded \"GBP\" in generate_connect_account_payload)",
+      "normalized_key": "currency",
+      "stripe_paths": [
+       "defaults.currency"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "currency is required"
+     },
+     {
+      "field": "company_type",
+      "source_db_path": "business_company_info.companyInfo.type",
+      "normalized_key": "company_type",
+      "stripe_paths": [
+       "identity.entity_type"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_type is required"
+     },
+     {
+      "field": "business_name",
+      "source_db_path": "business_company_info.companyInfo.trading_name (or business_detail.business_name)",
+      "normalized_key": "business_name",
+      "stripe_paths": [
+       "defaults.profile.doing_business_as",
+       "display_name (fallback)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Trading / display name is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "identity.individual"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Individual account requires at least one owner record"
+     }
+    ]
+   }
+  },
+  {
+   "name": "null_payload",
+   "payload": null,
+   "expected": {
+    "valid": false,
+    "error_count": 1,
+    "errors": [
+     {
+      "field": "(payload)",
+      "source_db_path": "(none)",
+      "normalized_key": "(root)",
+      "stripe_paths": [],
+      "owner_id": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Payload is missing or not an object",
+      "value": "null"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bad_country",
+   "payload": {
+    "rid": "R",
+    "country": "GBR",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 12,
+    "errors": [
+     {
+      "field": "country",
+      "source_db_path": "(hardcoded \"GB\" in generate_connect_account_payload)",
+      "normalized_key": "country",
+      "stripe_paths": [
+       "identity.country",
+       "identity.business_details.address.country",
+       "configuration.merchant.support.address.country"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "pattern",
+      "message": "must be a 2-letter ISO country code (e.g. \"GB\")",
+      "value": "GBR"
+     },
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bad_currency",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gb",
+    "company_type": "company",
+    "business_name": "A"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 12,
+    "errors": [
+     {
+      "field": "currency",
+      "source_db_path": "(hardcoded \"GBP\" in generate_connect_account_payload)",
+      "normalized_key": "currency",
+      "stripe_paths": [
+       "defaults.currency"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "pattern",
+      "message": "must be a 3-letter ISO currency code (e.g. \"gbp\")",
+      "value": "gb"
+     },
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bad_company_type",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "llc",
+    "business_name": "A"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_type",
+      "source_db_path": "business_company_info.companyInfo.type",
+      "normalized_key": "company_type",
+      "stripe_paths": [
+       "identity.entity_type"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "enum",
+      "message": "company_type must be one of: company, individual",
+      "value": "llc"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     }
+    ]
+   }
+  },
+  {
+   "name": "blank_business_name",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "   "
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 12,
+    "errors": [
+     {
+      "field": "business_name",
+      "source_db_path": "business_company_info.companyInfo.trading_name (or business_detail.business_name)",
+      "normalized_key": "business_name",
+      "stripe_paths": [
+       "defaults.profile.doing_business_as",
+       "display_name (fallback)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "not_blank",
+      "message": "Trading / display name is required",
+      "value": "   "
+     },
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "long_business_name",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 12,
+    "errors": [
+     {
+      "field": "business_name",
+      "source_db_path": "business_company_info.companyInfo.trading_name (or business_detail.business_name)",
+      "normalized_key": "business_name",
+      "stripe_paths": [
+       "defaults.profile.doing_business_as",
+       "display_name (fallback)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "max_length",
+      "message": "Trading / display name is required",
+      "value": "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ"
+     },
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bad_phone",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "company_phone": "0123456789"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 11,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "pattern",
+      "message": "must be in international E.164 format (e.g. \"+447123456789\")",
+      "value": "0123456789"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bad_url",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "company_url": "acme.co.uk"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 12,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_url",
+      "source_db_path": "business_company_info.companyInfo.url",
+      "normalized_key": "company_url",
+      "stripe_paths": [
+       "configuration.merchant.support.url",
+       "defaults.profile.business_url"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "pattern",
+      "message": "must be a valid URL starting with http:// or https://",
+      "value": "acme.co.uk"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bad_mcc",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "mcc": "581"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 11,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "pattern",
+      "message": "MCC must be exactly 4 digits (e.g. \"5812\")",
+      "value": "581"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "descriptor_no_letter",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "statement_descriptor": "12345"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 11,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "custom",
+      "message": "must contain at least one letter",
+      "value": "12345"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "descriptor_too_long",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "statement_descriptor": "AAAAAAAAAAAAAAAAAAAAAAAAA"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 11,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "max_length",
+      "message": "statement_descriptor must be at most 22 characters",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAA"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bad_company_number",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "company_number": "12345"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 11,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "pattern",
+      "message": "UK company number must be 6–8 alphanumeric characters",
+      "value": "12345"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "At least one director/owner is required for a company account"
+     }
+    ]
+   }
+  },
+  {
+   "name": "individual_no_owners",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "identity.individual"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Individual account requires at least one owner record"
+     }
+    ]
+   }
+  },
+  {
+   "name": "individual_bad_owner_email",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "notanemail",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "email",
+      "source_db_path": "business_company_info.owners[0].email",
+      "normalized_key": "directors_data[0].email",
+      "stripe_paths": [
+       "email",
+       "contact_email (main owner only)",
+       "configuration.merchant.support.email (main owner only)"
+      ],
+      "owner_id": "notanemail",
+      "owner_temp_user_id_flag": null,
+      "owner_name": "J D",
+      "owner_email": "notanemail",
+      "owner_index": 0,
+      "rule": "pattern",
+      "message": "must be a valid email address",
+      "value": "notanemail"
+     }
+    ]
+   }
+  },
+  {
+   "name": "owner_bad_dob_format",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "01/01/1990",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "dob",
+      "source_db_path": "business_company_info.owners[0].DOB",
+      "normalized_key": "directors_data[0].dob",
+      "stripe_paths": [
+       "date_of_birth"
+      ],
+      "owner_id": "j@e.com",
+      "owner_temp_user_id_flag": null,
+      "owner_name": "J D",
+      "owner_email": "j@e.com",
+      "owner_index": 0,
+      "rule": "custom",
+      "message": "must be in YYYY-MM-DD format",
+      "value": "01/01/1990"
+     }
+    ]
+   }
+  },
+  {
+   "name": "owner_underage",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "2015-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "dob",
+      "source_db_path": "business_company_info.owners[0].DOB",
+      "normalized_key": "directors_data[0].dob",
+      "stripe_paths": [
+       "date_of_birth"
+      ],
+      "owner_id": "j@e.com",
+      "owner_temp_user_id_flag": null,
+      "owner_name": "J D",
+      "owner_email": "j@e.com",
+      "owner_index": 0,
+      "rule": "custom",
+      "message": "owner must be at least 16 years old",
+      "value": "2015-01-01"
+     }
+    ]
+   }
+  },
+  {
+   "name": "owner_bad_month",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-13-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "dob",
+      "source_db_path": "business_company_info.owners[0].DOB",
+      "normalized_key": "directors_data[0].dob",
+      "stripe_paths": [
+       "date_of_birth"
+      ],
+      "owner_id": "j@e.com",
+      "owner_temp_user_id_flag": null,
+      "owner_name": "J D",
+      "owner_email": "j@e.com",
+      "owner_index": 0,
+      "rule": "custom",
+      "message": "month must be 1–12",
+      "value": "1990-13-01"
+     }
+    ]
+   }
+  },
+  {
+   "name": "owner_bad_percentage",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "150",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "percentage",
+      "source_db_path": "business_company_info.owners[0].percentage",
+      "normalized_key": "directors_data[0].percentage",
+      "stripe_paths": [
+       "relationship.percent_ownership"
+      ],
+      "owner_id": "j@e.com",
+      "owner_temp_user_id_flag": null,
+      "owner_name": "J D",
+      "owner_email": "j@e.com",
+      "owner_index": 0,
+      "rule": "custom",
+      "message": "must be between 0 and 100",
+      "value": "150"
+     }
+    ]
+   }
+  },
+  {
+   "name": "owner_missing_percentage",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "percentage",
+      "source_db_path": "business_company_info.owners[0].percentage",
+      "normalized_key": "directors_data[0].percentage",
+      "stripe_paths": [
+       "relationship.percent_ownership"
+      ],
+      "owner_id": "j@e.com",
+      "owner_temp_user_id_flag": null,
+      "owner_name": "J D",
+      "owner_email": "j@e.com",
+      "owner_index": 0,
+      "rule": "required",
+      "message": "percentage is required"
+     }
+    ]
+   }
+  },
+  {
+   "name": "owner_bad_postcode",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "NOTAPOSTCODE"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 9,
+    "errors": [
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "address.postcode",
+      "source_db_path": "business_company_info.owners[0].address.postcode",
+      "normalized_key": "directors_data[0].address.postcode",
+      "stripe_paths": [
+       "address.postal_code"
+      ],
+      "owner_id": "j@e.com",
+      "owner_temp_user_id_flag": null,
+      "owner_name": "J D",
+      "owner_email": "j@e.com",
+      "owner_index": 0,
+      "rule": "custom",
+      "message": "must be a valid UK postcode (e.g. \"HS1 2NF\")",
+      "value": "NOTAPOSTCODE"
+     }
+    ]
+   }
+  },
+  {
+   "name": "non_gb_postcode_ok",
+   "payload": {
+    "rid": "R",
+    "country": "US",
+    "currency": "usd",
+    "company_type": "individual",
+    "business_name": "A",
+    "company_phone": "+15551234567",
+    "company_address": {
+     "address_line_1": "1 Main St",
+     "city": "NY",
+     "postcode": "NOTAPOSTCODE"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "ACME",
+    "product_description": "W",
+    "directors_data": [
+     {
+      "fname": "J",
+      "lname": "D",
+      "email": "j@e.com",
+      "phone_number": "+15551234567",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "NY",
+       "postcode": "NOTAPOSTCODE"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+   }
+  },
+  {
+   "name": "company_no_directors",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "directors_data": []
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 11,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "min_length",
+      "message": "At least one director/owner is required for a company account",
+      "value": "[]"
+     }
+    ]
+   }
+  },
+  {
+   "name": "multiple_bad_owners",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "directors_data": [
+     {
+      "fname": "",
+      "lname": "",
+      "email": "bad",
+      "phone_number": "123",
+      "dob": "nope",
+      "percentage": "900",
+      "address": {}
+     },
+     {
+      "fname": "B",
+      "lname": "C",
+      "email": "b@c.com",
+      "phone_number": "+447123456781",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "2",
+       "city": "X",
+       "postcode": "SW1A 1AA"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 19,
+    "errors": [
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Company address object is required"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "fname",
+      "source_db_path": "business_company_info.owners[0].fname",
+      "normalized_key": "directors_data[0].fname",
+      "stripe_paths": [
+       "given_name"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "not_blank",
+      "message": "First name is required",
+      "value": ""
+     },
+     {
+      "field": "lname",
+      "source_db_path": "business_company_info.owners[0].lname",
+      "normalized_key": "directors_data[0].lname",
+      "stripe_paths": [
+       "surname"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "not_blank",
+      "message": "Last name is required",
+      "value": ""
+     },
+     {
+      "field": "email",
+      "source_db_path": "business_company_info.owners[0].email",
+      "normalized_key": "directors_data[0].email",
+      "stripe_paths": [
+       "email",
+       "contact_email (main owner only)",
+       "configuration.merchant.support.email (main owner only)"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "pattern",
+      "message": "must be a valid email address",
+      "value": "bad"
+     },
+     {
+      "field": "phone_number",
+      "source_db_path": "business_company_info.owners[0].phone_number",
+      "normalized_key": "directors_data[0].phone_number",
+      "stripe_paths": [
+       "phone"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "pattern",
+      "message": "must be in international E.164 format (e.g. \"+447123456789\")",
+      "value": "123"
+     },
+     {
+      "field": "dob",
+      "source_db_path": "business_company_info.owners[0].DOB",
+      "normalized_key": "directors_data[0].dob",
+      "stripe_paths": [
+       "date_of_birth"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "custom",
+      "message": "must be in YYYY-MM-DD format",
+      "value": "nope"
+     },
+     {
+      "field": "percentage",
+      "source_db_path": "business_company_info.owners[0].percentage",
+      "normalized_key": "directors_data[0].percentage",
+      "stripe_paths": [
+       "relationship.percent_ownership"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "custom",
+      "message": "must be between 0 and 100",
+      "value": "900"
+     },
+     {
+      "field": "address.address_line_1",
+      "source_db_path": "business_company_info.owners[0].address.address_line_1",
+      "normalized_key": "directors_data[0].address.address_line_1",
+      "stripe_paths": [
+       "address.line1"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "required",
+      "message": "address.address_line_1 is required"
+     },
+     {
+      "field": "address.city",
+      "source_db_path": "business_company_info.owners[0].address.city",
+      "normalized_key": "directors_data[0].address.city",
+      "stripe_paths": [
+       "address.city"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "required",
+      "message": "address.city is required"
+     },
+     {
+      "field": "address.postcode",
+      "source_db_path": "business_company_info.owners[0].address.postcode",
+      "normalized_key": "directors_data[0].address.postcode",
+      "stripe_paths": [
+       "address.postal_code"
+      ],
+      "owner_id": "bad",
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": "bad",
+      "owner_index": 0,
+      "rule": "required",
+      "message": "address.postcode is required"
+     }
+    ]
+   }
+  },
+  {
+   "name": "types_wrong",
+   "payload": {
+    "rid": 123,
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "A",
+    "company_address": "notanobject",
+    "directors_data": "notanarray"
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 12,
+    "errors": [
+     {
+      "field": "rid",
+      "source_db_path": "business_detail.sn",
+      "normalized_key": "rid",
+      "stripe_paths": [
+       "metadata.rid"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "type",
+      "message": "Business reference id (rid) is required",
+      "value": "123"
+     },
+     {
+      "field": "company_legal_business_name",
+      "source_db_path": "business_company_info.companyInfo.name",
+      "normalized_key": "company_legal_business_name",
+      "stripe_paths": [
+       "identity.business_details.registered_name",
+       "display_name (when business_name missing)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "Registered legal business name is required for companies"
+     },
+     {
+      "field": "company_number",
+      "source_db_path": "business_company_info.companyInfo.companyNumber",
+      "normalized_key": "company_number",
+      "stripe_paths": [
+       "identity.business_details.id_numbers[0].value"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_number is required"
+     },
+     {
+      "field": "company_phone",
+      "source_db_path": "business_company_info.companyInfo.phone",
+      "normalized_key": "company_phone",
+      "stripe_paths": [
+       "identity.business_details.phone",
+       "configuration.merchant.support.phone"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_phone is required"
+     },
+     {
+      "field": "company_address",
+      "source_db_path": "business_company_info.companyInfo.address",
+      "normalized_key": "company_address",
+      "stripe_paths": [
+       "identity.business_details.address",
+       "configuration.merchant.support.address"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "type",
+      "message": "Company address object is required",
+      "value": "notanobject"
+     },
+     {
+      "field": "company_address.address_line_1",
+      "source_db_path": "business_company_info.companyInfo.address.address_line_1",
+      "normalized_key": "company_address.address_line_1",
+      "stripe_paths": [
+       "identity.business_details.address.line1",
+       "configuration.merchant.support.address.line1"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.address_line_1 is required"
+     },
+     {
+      "field": "company_address.city",
+      "source_db_path": "business_company_info.companyInfo.address.city",
+      "normalized_key": "company_address.city",
+      "stripe_paths": [
+       "identity.business_details.address.city",
+       "configuration.merchant.support.address.city"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.city is required"
+     },
+     {
+      "field": "company_address.postcode",
+      "source_db_path": "business_company_info.companyInfo.address.postcode",
+      "normalized_key": "company_address.postcode",
+      "stripe_paths": [
+       "identity.business_details.address.postal_code",
+       "configuration.merchant.support.address.postal_code"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "company_address.postcode is required"
+     },
+     {
+      "field": "mcc",
+      "source_db_path": "business_company_info.companyInfo.treasury_merchant_category",
+      "normalized_key": "mcc",
+      "stripe_paths": [
+       "configuration.merchant.mcc"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "mcc is required"
+     },
+     {
+      "field": "statement_descriptor",
+      "source_db_path": "business_company_info.companyInfo.statement_descriptor",
+      "normalized_key": "statement_descriptor",
+      "stripe_paths": [
+       "configuration.merchant.statement_descriptor.descriptor"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "statement_descriptor is required"
+     },
+     {
+      "field": "product_description",
+      "source_db_path": "business_company_info.companyInfo.product_description",
+      "normalized_key": "product_description",
+      "stripe_paths": [
+       "defaults.profile.product_description"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "required",
+      "message": "product_description is required"
+     },
+     {
+      "field": "directors_data",
+      "source_db_path": "business_company_info.owners",
+      "normalized_key": "directors_data",
+      "stripe_paths": [
+       "v2/core/accounts/{id}/persons (per owner)"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "type",
+      "message": "At least one director/owner is required for a company account",
+      "value": "notanarray"
+     }
+    ]
+   }
+  },
+  {
+   "name": "optional_url_omitted",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "Acme",
+    "company_legal_business_name": "Acme Ltd",
+    "company_number": "12345678",
+    "company_phone": "+447123456789",
+    "company_address": {
+     "address_line_1": "1 High St",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "ACME",
+    "product_description": "W",
+    "directors_data": [
+     {
+      "fname": "A",
+      "lname": "B",
+      "email": "a@b.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+   }
+  },
+  {
+   "name": "optional_url_empty_string",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "Acme",
+    "company_url": "",
+    "company_legal_business_name": "Acme Ltd",
+    "company_number": "12345678",
+    "company_phone": "+447123456789",
+    "company_address": {
+     "address_line_1": "1 High St",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "ACME",
+    "product_description": "W",
+    "directors_data": [
+     {
+      "fname": "A",
+      "lname": "B",
+      "email": "a@b.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 1,
+    "errors": [
+     {
+      "field": "company_url",
+      "source_db_path": "business_company_info.companyInfo.url",
+      "normalized_key": "company_url",
+      "stripe_paths": [
+       "configuration.merchant.support.url",
+       "defaults.profile.business_url"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "pattern",
+      "message": "must be a valid URL starting with http:// or https://",
+      "value": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "optional_vat_empty_string",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "Acme",
+    "company_vat_id": "",
+    "company_legal_business_name": "Acme Ltd",
+    "company_number": "12345678",
+    "company_phone": "+447123456789",
+    "company_address": {
+     "address_line_1": "1 High St",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "ACME",
+    "product_description": "W",
+    "directors_data": [
+     {
+      "fname": "A",
+      "lname": "B",
+      "email": "a@b.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+   }
+  },
+  {
+   "name": "individual_ignores_company_only_rules",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "Jane Doe",
+    "company_phone": "+447123456789",
+    "company_address": {
+     "address_line_1": "1 High St",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "JANE",
+    "product_description": "W",
+    "directors_data": [
+     {
+      "fname": "Jane",
+      "lname": "Doe",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "main_owner": true,
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+   }
+  },
+  {
+   "name": "whitespace_only_required_field",
+   "payload": {
+    "rid": "   ",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "company",
+    "business_name": "Acme",
+    "company_legal_business_name": "Acme Ltd",
+    "company_number": "12345678",
+    "company_phone": "+447123456789",
+    "company_address": {
+     "address_line_1": "1 High St",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "ACME",
+    "product_description": "W",
+    "directors_data": [
+     {
+      "fname": "A",
+      "lname": "B",
+      "email": "a@b.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": false,
+    "error_count": 1,
+    "errors": [
+     {
+      "field": "rid",
+      "source_db_path": "business_detail.sn",
+      "normalized_key": "rid",
+      "stripe_paths": [
+       "metadata.rid"
+      ],
+      "owner_id": null,
+      "owner_temp_user_id_flag": null,
+      "owner_name": null,
+      "owner_email": null,
+      "owner_index": null,
+      "rule": "not_blank",
+      "message": "Business reference id (rid) is required",
+      "value": "   "
+     }
+    ]
+   }
+  },
+  {
+   "name": "owner_no_main_owner_flag",
+   "payload": {
+    "rid": "R",
+    "country": "GB",
+    "currency": "gbp",
+    "company_type": "individual",
+    "business_name": "Jane",
+    "company_phone": "+447123456789",
+    "company_address": {
+     "address_line_1": "1",
+     "city": "London",
+     "postcode": "HS1 2NF"
+    },
+    "mcc": "5812",
+    "statement_descriptor": "JANE",
+    "product_description": "W",
+    "directors_data": [
+     {
+      "fname": "Jane",
+      "lname": "Doe",
+      "email": "j@e.com",
+      "phone_number": "+447123456780",
+      "dob": "1990-01-01",
+      "percentage": "100",
+      "address": {
+       "address_line_1": "1",
+       "city": "C",
+       "postcode": "HS1 2NF"
+      }
+     }
+    ]
+   },
+   "expected": {
+    "valid": true,
+    "error_count": 0,
+    "errors": []
+   }
+  }
+ ]
+}

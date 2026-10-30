@@ -94,46 +94,36 @@ type StripeAccount struct {
 }
 
 type StripeAccountOwner struct {
-	ID                           int64       `db:"id" json:"id"`
-	StripeAccountID              string      `db:"stripe_account_id" json:"stripe_account_id"`
-	Fname                        pgtype.Text `db:"fname" json:"fname"`
-	Lname                        pgtype.Text `db:"lname" json:"lname"`
-	Email                        pgtype.Text `db:"email" json:"email"`
-	Phone                        pgtype.Text `db:"phone" json:"phone"`
-	Dob                          pgtype.Text `db:"dob" json:"dob"`
-	AddressLine1                 pgtype.Text `db:"address_line1" json:"address_line1"`
-	AddressLine2                 pgtype.Text `db:"address_line2" json:"address_line2"`
-	AddressCity                  pgtype.Text `db:"address_city" json:"address_city"`
-	AddressState                 pgtype.Text `db:"address_state" json:"address_state"`
-	AddressPostalCode            pgtype.Text `db:"address_postal_code" json:"address_postal_code"`
-	AddressCountry               pgtype.Text `db:"address_country" json:"address_country"`
-	Percentage                   pgtype.Text `db:"percentage" json:"percentage"`
-	IsMainOwner                  pgtype.Bool `db:"is_main_owner" json:"is_main_owner"`
-	StripePersonID               pgtype.Text `db:"stripe_person_id" json:"stripe_person_id"`
-	SourceTempUserIDFlag         pgtype.Text `db:"source_temp_user_id_flag" json:"source_temp_user_id_flag"`
-	RelationshipDirector         pgtype.Bool `db:"relationship_director" json:"relationship_director"`
-	RelationshipRepresentative   pgtype.Bool `db:"relationship_representative" json:"relationship_representative"`
-	RelationshipOwner            pgtype.Bool `db:"relationship_owner" json:"relationship_owner"`
-	RelationshipExecutive        pgtype.Bool `db:"relationship_executive" json:"relationship_executive"`
-	RelationshipTitle            pgtype.Text `db:"relationship_title" json:"relationship_title"`
-	RelationshipPercentOwnership pgtype.Text `db:"relationship_percent_ownership" json:"relationship_percent_ownership"`
-	CreatedAt                    time.Time   `db:"created_at" json:"created_at"`
-	UpdatedAt                    time.Time   `db:"updated_at" json:"updated_at"`
+	ID                   int64       `db:"id" json:"id"`
+	StripeAccountID      string      `db:"stripe_account_id" json:"stripe_account_id"`
+	Fname                pgtype.Text `db:"fname" json:"fname"`
+	Lname                pgtype.Text `db:"lname" json:"lname"`
+	Email                pgtype.Text `db:"email" json:"email"`
+	Phone                pgtype.Text `db:"phone" json:"phone"`
+	Dob                  pgtype.Text `db:"dob" json:"dob"`
+	Address              []byte      `db:"address" json:"address"`
+	Percentage           pgtype.Text `db:"percentage" json:"percentage"`
+	IsMainOwner          pgtype.Bool `db:"is_main_owner" json:"is_main_owner"`
+	StripePersonID       pgtype.Text `db:"stripe_person_id" json:"stripe_person_id"`
+	SourceTempUserIDFlag pgtype.Text `db:"source_temp_user_id_flag" json:"source_temp_user_id_flag"`
+	Relationship         []byte      `db:"relationship" json:"relationship"`
+	CreatedAt            time.Time   `db:"created_at" json:"created_at"`
+	UpdatedAt            time.Time   `db:"updated_at" json:"updated_at"`
 }
 
 type StripeBankDetail struct {
 	ID                     int64       `db:"id" json:"id"`
 	StripeAccountID        string      `db:"stripe_account_id" json:"stripe_account_id"`
 	Rid                    pgtype.Text `db:"rid" json:"rid"`
-	BankSortCode           pgtype.Text `db:"bank_sort_code" json:"bank_sort_code"`
-	BankAccountNumber      pgtype.Text `db:"bank_account_number" json:"bank_account_number"`
+	BankSortCode           pgtype.Text `db:"bankSortCode" json:"bankSortCode"`
+	BankAccountNumber      pgtype.Text `db:"bankAccountNumber" json:"bankAccountNumber"`
 	AccountHolderName      pgtype.Text `db:"account_holder_name" json:"account_holder_name"`
 	UserID                 pgtype.Text `db:"user_id" json:"user_id"`
 	AccCountry             string      `db:"acc_country" json:"acc_country"`
 	AccCurrency            string      `db:"acc_currency" json:"acc_currency"`
 	StripeBankAccountID    pgtype.Text `db:"stripe_bank_account_id" json:"stripe_bank_account_id"`
 	IsDefault              pgtype.Bool `db:"is_default" json:"is_default"`
-	DateAdded              pgtype.Text `db:"date_added" json:"date_added"`
+	DateAdded              pgtype.Text `db:"dateAdded" json:"dateAdded"`
 	Status                 pgtype.Text `db:"status" json:"status"`
 	Metadata               []byte      `db:"metadata" json:"metadata"`
 	AvailablePayoutMethods []byte      `db:"available_payout_methods" json:"available_payout_methods"`

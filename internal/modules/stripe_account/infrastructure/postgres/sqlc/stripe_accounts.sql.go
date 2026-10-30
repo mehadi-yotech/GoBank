@@ -12,6 +12,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountExistsByAccountID = `-- name: AccountExistsByAccountID :one
+SELECT EXISTS (
+    SELECT 1 FROM stripe_accounts WHERE account_id = $1
+)
+`
+
+// Exact-match existence check used to make account creation idempotent.
+//
+// GetStripeAccountsCount cannot serve this: it performs an ILIKE '%' || $1 || '%'
+// search, so "acct_1" would also match "acct_10" and report a false positive.
+func (q *Queries) AccountExistsByAccountID(ctx context.Context, accountID string) (bool, error) {
+	row := q.db.QueryRow(ctx, accountExistsByAccountID, accountID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const appendActivityLog = `-- name: AppendActivityLog :one
 UPDATE stripe_accounts SET
                            activity_logs = CASE
@@ -224,12 +241,29 @@ func (q *Queries) AppendConnectAccountPerson(ctx context.Context, arg AppendConn
 
 const appendWebhookEventLog = `-- name: AppendWebhookEventLog :one
 UPDATE stripe_accounts SET
-                           webhook_events_logs = CASE
-                                                     WHEN webhook_events_logs IS NULL THEN jsonb_build_array($2::jsonb)
-                                                     ELSE webhook_events_logs || jsonb_build_array($2::jsonb)
-                               END,
+                           webhook_events_logs = (
+                               SELECT CASE
+                                          -- Keep the newest 250 entries, in arrival order.
+                                          WHEN jsonb_array_length(combined) <= 250 THEN combined
+                                          ELSE (
+                                              SELECT jsonb_agg(value ORDER BY ord)
+                                              FROM jsonb_array_elements(combined) WITH ORDINALITY AS t(value, ord)
+                                              WHERE ord > jsonb_array_length(combined) - 250
+                                          )
+                                      END
+                               FROM (
+                                   SELECT COALESCE(webhook_events_logs, '[]'::jsonb)
+                                          || jsonb_build_array($2::jsonb) AS combined
+                               ) AS staged
+                           ),
                            updated_at = NOW()
 WHERE account_id = $1
+    -- Skip the update entirely for a duplicate delivery.
+    AND NOT EXISTS (
+        SELECT 1
+        FROM jsonb_array_elements(COALESCE(webhook_events_logs, '[]'::jsonb)) AS elem
+        WHERE elem->>'event_id' = $2::jsonb->>'event_id'
+    )
     RETURNING id, account_id, rid, user_id, wallet_id, stripe_data, account_type, app_charge, app_charge_type, app_percentage, app_sms_price, charity_account, multiseller_account, is_charity_enable, pay_interval, use_points, sms_confirmation, secret_key, publish_key, invoice_account_number, deleted, mcc, b_address, b_city, b_email, b_phone, b_postcode, b_state, b_url, business_name, legal_business_name, business_tax_id, business_vat_id, short_desc, business_url, support_email, support_phone, business_type, company_number, connect_acc_type, country, created_date, delay_days, full_desc, id_document, monthly_anchor, vat_number, vat_tax, dob, first_name, last_name, is_personal_id_verify, p_address, p_city, p_postcode, p_state, personal_id, stripe_personal_file_id, weekly_anchor, iban_number, swift_code, type, name, legal_entity, ip, date, transfers, card_payments, rejected, status, updated_date, webhook_events_logs, connect_account_persons, activity_logs, formatted_requirements, statement_descriptor, onboarding_source, post_activation_setup, created_at, updated_at
 `
 
@@ -239,7 +273,18 @@ type AppendWebhookEventLogParams struct {
 }
 
 // Maps: webhook processing — appends to webhook_events_logs JSONB array
-// Uses jsonb_array_append to add a new event to the log
+//
+// Idempotent by event id: Stripe retries a webhook until it gets a 2xx, so the
+// same event arrives repeatedly. Appending unconditionally duplicated entries
+// and re-ran the side effects each time. The NOT EXISTS guard makes a repeat
+// delivery a no-op.
+//
+// The log is trimmed to the newest 250 entries. It previously grew without
+// bound, and because the whole array is rewritten on every append the column
+// got slower to update until it became a practical denial of service.
+//
+// `updated_at` is only touched when an entry is actually added, so a retried
+// webhook no longer makes the row look freshly modified.
 func (q *Queries) AppendWebhookEventLog(ctx context.Context, arg AppendWebhookEventLogParams) (StripeAccount, error) {
 	row := q.db.QueryRow(ctx, appendWebhookEventLog, arg.AccountID, arg.Column2)
 	var i StripeAccount
@@ -747,6 +792,109 @@ SELECT id, account_id, rid, user_id, wallet_id, stripe_data, account_type, app_c
 // Maps: getStripeAccount (line 449) — also used when ID is MongoDB _id
 func (q *Queries) GetStripeAccountByID(ctx context.Context, id string) (StripeAccount, error) {
 	row := q.db.QueryRow(ctx, getStripeAccountByID, id)
+	var i StripeAccount
+	err := row.Scan(
+		&i.ID,
+		&i.AccountID,
+		&i.Rid,
+		&i.UserID,
+		&i.WalletID,
+		&i.StripeData,
+		&i.AccountType,
+		&i.AppCharge,
+		&i.AppChargeType,
+		&i.AppPercentage,
+		&i.AppSmsPrice,
+		&i.CharityAccount,
+		&i.MultisellerAccount,
+		&i.IsCharityEnable,
+		&i.PayInterval,
+		&i.UsePoints,
+		&i.SmsConfirmation,
+		&i.SecretKey,
+		&i.PublishKey,
+		&i.InvoiceAccountNumber,
+		&i.Deleted,
+		&i.Mcc,
+		&i.BAddress,
+		&i.BCity,
+		&i.BEmail,
+		&i.BPhone,
+		&i.BPostcode,
+		&i.BState,
+		&i.BUrl,
+		&i.BusinessName,
+		&i.LegalBusinessName,
+		&i.BusinessTaxID,
+		&i.BusinessVatID,
+		&i.ShortDesc,
+		&i.BusinessUrl,
+		&i.SupportEmail,
+		&i.SupportPhone,
+		&i.BusinessType,
+		&i.CompanyNumber,
+		&i.ConnectAccType,
+		&i.Country,
+		&i.CreatedDate,
+		&i.DelayDays,
+		&i.FullDesc,
+		&i.IDDocument,
+		&i.MonthlyAnchor,
+		&i.VatNumber,
+		&i.VatTax,
+		&i.Dob,
+		&i.FirstName,
+		&i.LastName,
+		&i.IsPersonalIDVerify,
+		&i.PAddress,
+		&i.PCity,
+		&i.PPostcode,
+		&i.PState,
+		&i.PersonalID,
+		&i.StripePersonalFileID,
+		&i.WeeklyAnchor,
+		&i.IbanNumber,
+		&i.SwiftCode,
+		&i.Type,
+		&i.Name,
+		&i.LegalEntity,
+		&i.Ip,
+		&i.Date,
+		&i.Transfers,
+		&i.CardPayments,
+		&i.Rejected,
+		&i.Status,
+		&i.UpdatedDate,
+		&i.WebhookEventsLogs,
+		&i.ConnectAccountPersons,
+		&i.ActivityLogs,
+		&i.FormattedRequirements,
+		&i.StatementDescriptor,
+		&i.OnboardingSource,
+		&i.PostActivationSetup,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getStripeAccountByRid = `-- name: GetStripeAccountByRid :one
+SELECT id, account_id, rid, user_id, wallet_id, stripe_data, account_type, app_charge, app_charge_type, app_percentage, app_sms_price, charity_account, multiseller_account, is_charity_enable, pay_interval, use_points, sms_confirmation, secret_key, publish_key, invoice_account_number, deleted, mcc, b_address, b_city, b_email, b_phone, b_postcode, b_state, b_url, business_name, legal_business_name, business_tax_id, business_vat_id, short_desc, business_url, support_email, support_phone, business_type, company_number, connect_acc_type, country, created_date, delay_days, full_desc, id_document, monthly_anchor, vat_number, vat_tax, dob, first_name, last_name, is_personal_id_verify, p_address, p_city, p_postcode, p_state, personal_id, stripe_personal_file_id, weekly_anchor, iban_number, swift_code, type, name, legal_entity, ip, date, transfers, card_payments, rejected, status, updated_date, webhook_events_logs, connect_account_persons, activity_logs, formatted_requirements, statement_descriptor, onboarding_source, post_activation_setup, created_at, updated_at FROM stripe_accounts
+WHERE rid = $1
+  AND COALESCE(deleted, FALSE) = FALSE
+LIMIT 1
+`
+
+// Maps: looking up an account by the legacy rid (request id) during onboarding.
+//
+// Deliberately filters on `deleted = false` rather than a status value. The
+// pre-existing GetActiveStripeAccountByRID checks `status = 'active'`, but
+// "active" is not a Stripe account status: the column holds values such as
+// complete, restricted or details_submitted. Deletion is tracked separately by
+// the `deleted` flag, so that predicate could only ever match a manually
+// corrupted row.
+func (q *Queries) GetStripeAccountByRid(ctx context.Context, rid pgtype.Text) (StripeAccount, error) {
+	row := q.db.QueryRow(ctx, getStripeAccountByRid, rid)
 	var i StripeAccount
 	err := row.Scan(
 		&i.ID,

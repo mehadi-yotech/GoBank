@@ -24,7 +24,7 @@ func (q *Queries) CountBankDetailsByAccountID(ctx context.Context, stripeAccount
 }
 
 const deleteBankDetailByStripeID = `-- name: DeleteBankDetailByStripeID :one
-DELETE FROM stripe_bank_details WHERE stripe_bank_account_id = $1 RETURNING id, stripe_account_id, rid, bank_sort_code, bank_account_number, account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, date_added, status, metadata, available_payout_methods, bank_name, created_at, updated_at
+DELETE FROM stripe_bank_details WHERE stripe_bank_account_id = $1 RETURNING id, stripe_account_id, rid, "bankSortCode", "bankAccountNumber", account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, "dateAdded", status, metadata, available_payout_methods, bank_name, created_at, updated_at
 `
 
 // Maps: updateStripeAccount bank delete (line 856) — $pull by stripe_bank_account_id
@@ -64,8 +64,39 @@ func (q *Queries) DeleteBankDetailsByAccountID(ctx context.Context, stripeAccoun
 	return err
 }
 
+const getBankDetailByID = `-- name: GetBankDetailByID :one
+SELECT id, stripe_account_id, rid, "bankSortCode", "bankAccountNumber", account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, "dateAdded", status, metadata, available_payout_methods, bank_name, created_at, updated_at FROM stripe_bank_details WHERE id = $1
+`
+
+// Maps: updating or fetching a bank detail by its primary key
+func (q *Queries) GetBankDetailByID(ctx context.Context, id int64) (StripeBankDetail, error) {
+	row := q.db.QueryRow(ctx, getBankDetailByID, id)
+	var i StripeBankDetail
+	err := row.Scan(
+		&i.ID,
+		&i.StripeAccountID,
+		&i.Rid,
+		&i.BankSortCode,
+		&i.BankAccountNumber,
+		&i.AccountHolderName,
+		&i.UserID,
+		&i.AccCountry,
+		&i.AccCurrency,
+		&i.StripeBankAccountID,
+		&i.IsDefault,
+		&i.DateAdded,
+		&i.Status,
+		&i.Metadata,
+		&i.AvailablePayoutMethods,
+		&i.BankName,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getBankDetailByStripeBankID = `-- name: GetBankDetailByStripeBankID :one
-SELECT id, stripe_account_id, rid, bank_sort_code, bank_account_number, account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, date_added, status, metadata, available_payout_methods, bank_name, created_at, updated_at FROM stripe_bank_details WHERE stripe_bank_account_id = $1
+SELECT id, stripe_account_id, rid, "bankSortCode", "bankAccountNumber", account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, "dateAdded", status, metadata, available_payout_methods, bank_name, created_at, updated_at FROM stripe_bank_details WHERE stripe_bank_account_id = $1
 `
 
 // Maps: finding a specific bank detail by its Stripe external account ID
@@ -97,7 +128,7 @@ func (q *Queries) GetBankDetailByStripeBankID(ctx context.Context, stripeBankAcc
 
 const getBankDetailsByAccountID = `-- name: GetBankDetailsByAccountID :many
 
-SELECT id, stripe_account_id, rid, bank_sort_code, bank_account_number, account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, date_added, status, metadata, available_payout_methods, bank_name, created_at, updated_at FROM stripe_bank_details WHERE stripe_account_id = $1 ORDER BY created_at DESC
+SELECT id, stripe_account_id, rid, "bankSortCode", "bankAccountNumber", account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, "dateAdded", status, metadata, available_payout_methods, bank_name, created_at, updated_at FROM stripe_bank_details WHERE stripe_account_id = $1 ORDER BY created_at DESC
 `
 
 // =============================================================================
@@ -145,7 +176,7 @@ func (q *Queries) GetBankDetailsByAccountID(ctx context.Context, stripeAccountID
 }
 
 const getDefaultBankDetail = `-- name: GetDefaultBankDetail :one
-SELECT id, stripe_account_id, rid, bank_sort_code, bank_account_number, account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, date_added, status, metadata, available_payout_methods, bank_name, created_at, updated_at FROM stripe_bank_details WHERE stripe_account_id = $1 AND is_default = true LIMIT 1
+SELECT id, stripe_account_id, rid, "bankSortCode", "bankAccountNumber", account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, "dateAdded", status, metadata, available_payout_methods, bank_name, created_at, updated_at FROM stripe_bank_details WHERE stripe_account_id = $1 AND is_default = true LIMIT 1
 `
 
 // Maps: finding the default bank for payouts
@@ -178,27 +209,27 @@ func (q *Queries) GetDefaultBankDetail(ctx context.Context, stripeAccountID stri
 const insertBankDetail = `-- name: InsertBankDetail :one
 INSERT INTO stripe_bank_details (
     stripe_account_id, rid,
-    bank_sort_code, bank_account_number, account_holder_name,
+    "bankSortCode", "bankAccountNumber", account_holder_name,
     user_id, acc_country, acc_currency,
-    stripe_bank_account_id, is_default, date_added, status,
+    stripe_bank_account_id, is_default, "dateAdded", status,
     metadata, available_payout_methods, bank_name
 ) VALUES (
              $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
-         ) RETURNING id, stripe_account_id, rid, bank_sort_code, bank_account_number, account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, date_added, status, metadata, available_payout_methods, bank_name, created_at, updated_at
+         ) RETURNING id, stripe_account_id, rid, "bankSortCode", "bankAccountNumber", account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, "dateAdded", status, metadata, available_payout_methods, bank_name, created_at, updated_at
 `
 
 type InsertBankDetailParams struct {
 	StripeAccountID        string      `db:"stripe_account_id" json:"stripe_account_id"`
 	Rid                    pgtype.Text `db:"rid" json:"rid"`
-	BankSortCode           pgtype.Text `db:"bank_sort_code" json:"bank_sort_code"`
-	BankAccountNumber      pgtype.Text `db:"bank_account_number" json:"bank_account_number"`
+	BankSortCode           pgtype.Text `db:"bankSortCode" json:"bankSortCode"`
+	BankAccountNumber      pgtype.Text `db:"bankAccountNumber" json:"bankAccountNumber"`
 	AccountHolderName      pgtype.Text `db:"account_holder_name" json:"account_holder_name"`
 	UserID                 pgtype.Text `db:"user_id" json:"user_id"`
 	AccCountry             string      `db:"acc_country" json:"acc_country"`
 	AccCurrency            string      `db:"acc_currency" json:"acc_currency"`
 	StripeBankAccountID    pgtype.Text `db:"stripe_bank_account_id" json:"stripe_bank_account_id"`
 	IsDefault              pgtype.Bool `db:"is_default" json:"is_default"`
-	DateAdded              pgtype.Text `db:"date_added" json:"date_added"`
+	DateAdded              pgtype.Text `db:"dateAdded" json:"dateAdded"`
 	Status                 pgtype.Text `db:"status" json:"status"`
 	Metadata               []byte      `db:"metadata" json:"metadata"`
 	AvailablePayoutMethods []byte      `db:"available_payout_methods" json:"available_payout_methods"`
@@ -260,8 +291,8 @@ func (q *Queries) SetAllBankDetailsNonDefault(ctx context.Context, stripeAccount
 
 const updateBankDetail = `-- name: UpdateBankDetail :one
 UPDATE stripe_bank_details SET
-                               bank_sort_code = COALESCE($2, bank_sort_code),
-                               bank_account_number = COALESCE($3, bank_account_number),
+                               "bankSortCode" = COALESCE($2, "bankSortCode"),
+                               "bankAccountNumber" = COALESCE($3, "bankAccountNumber"),
                                account_holder_name = COALESCE($4, account_holder_name),
                                acc_country = COALESCE($5, acc_country),
                                acc_currency = COALESCE($6, acc_currency),
@@ -271,13 +302,13 @@ UPDATE stripe_bank_details SET
                                bank_name = COALESCE($10, bank_name),
                                updated_at = NOW()
 WHERE stripe_bank_account_id = $1
-    RETURNING id, stripe_account_id, rid, bank_sort_code, bank_account_number, account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, date_added, status, metadata, available_payout_methods, bank_name, created_at, updated_at
+    RETURNING id, stripe_account_id, rid, "bankSortCode", "bankAccountNumber", account_holder_name, user_id, acc_country, acc_currency, stripe_bank_account_id, is_default, "dateAdded", status, metadata, available_payout_methods, bank_name, created_at, updated_at
 `
 
 type UpdateBankDetailParams struct {
 	StripeBankAccountID pgtype.Text `db:"stripe_bank_account_id" json:"stripe_bank_account_id"`
-	BankSortCode        pgtype.Text `db:"bank_sort_code" json:"bank_sort_code"`
-	BankAccountNumber   pgtype.Text `db:"bank_account_number" json:"bank_account_number"`
+	BankSortCode        pgtype.Text `db:"bankSortCode" json:"bankSortCode"`
+	BankAccountNumber   pgtype.Text `db:"bankAccountNumber" json:"bankAccountNumber"`
 	AccountHolderName   pgtype.Text `db:"account_holder_name" json:"account_holder_name"`
 	AccCountry          string      `db:"acc_country" json:"acc_country"`
 	AccCurrency         string      `db:"acc_currency" json:"acc_currency"`

@@ -19,9 +19,9 @@ SELECT * FROM stripe_bank_details WHERE stripe_account_id = $1 AND is_default = 
 -- Maps: createNewStripeAccount (line 39-50) — creates bank detail after Stripe token creation
 INSERT INTO stripe_bank_details (
     stripe_account_id, rid,
-    bank_sort_code, bank_account_number, account_holder_name,
+    "bankSortCode", "bankAccountNumber", account_holder_name,
     user_id, acc_country, acc_currency,
-    stripe_bank_account_id, is_default, date_added, status,
+    stripe_bank_account_id, is_default, "dateAdded", status,
     metadata, available_payout_methods, bank_name
 ) VALUES (
              $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15
@@ -30,8 +30,8 @@ INSERT INTO stripe_bank_details (
 -- name: UpdateBankDetail :one
 -- Maps: updateStripeAccount bank edit (line 858-862)
 UPDATE stripe_bank_details SET
-                               bank_sort_code = COALESCE($2, bank_sort_code),
-                               bank_account_number = COALESCE($3, bank_account_number),
+                               "bankSortCode" = COALESCE($2, "bankSortCode"),
+                               "bankAccountNumber" = COALESCE($3, "bankAccountNumber"),
                                account_holder_name = COALESCE($4, account_holder_name),
                                acc_country = COALESCE($5, acc_country),
                                acc_currency = COALESCE($6, acc_currency),
@@ -58,3 +58,7 @@ DELETE FROM stripe_bank_details WHERE stripe_account_id = $1;
 -- name: CountBankDetailsByAccountID :one
 -- Checks how many bank accounts an account has
 SELECT COUNT(*) FROM stripe_bank_details WHERE stripe_account_id = $1;
+
+-- name: GetBankDetailByID :one
+-- Maps: updating or fetching a bank detail by its primary key
+SELECT * FROM stripe_bank_details WHERE id = $1;
