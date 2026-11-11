@@ -80,20 +80,30 @@ func (r Relationship) HasAnyRole() bool {
 // callers must go through the crypto port rather than reading the ciphertext.
 type Owner struct {
 	ID                   int64
-	StripeAccountID      string
-	FirstName            string
-	LastName             string
-	Email                string
-	Phone                string
-	Dob                  string
-	Address              Address
-	Percentage           string
-	IsMainOwner          bool
-	StripePersonID       string
-	SourceTempUserIDFlag string
-	Relationship         Relationship
-	CreatedAt            time.Time
-	UpdatedAt            time.Time
+	StripeAccountID      string       `bson:"stripe_account_id,omitempty"`
+	FirstName            string       `bson:"fname"`
+	LastName             string       `bson:"lname"`
+	Email                string       `bson:"email"`
+	Phone                string       `bson:"phone"`
+	Dob                  string       `bson:"dob"`
+	Address              Address      `bson:"address"`
+	Percentage           string       `bson:"percentage"`
+	IsMainOwner          bool         `bson:"is_main_owner"`
+	StripePersonID       string       `bson:"stripe_person_id"`
+	SourceTempUserIDFlag string       `bson:"source_temp_user_id_flag"`
+	Relationship         Relationship `bson:"relationship"`
+	CreatedAt            time.Time    `bson:"created_at,omitempty"`
+	UpdatedAt            time.Time    `bson:"updated_at,omitempty"`
+}
+
+// StripeConnectPerson is the person shape returned by Stripe and persisted in
+// the legacy connect_account_persons array. It is used as the Node-compatible
+// fallback when an owner cannot be matched through stripe_account.owners.
+type StripeConnectPerson struct {
+	ID        string `bson:"id"`
+	Phone     string `bson:"phone"`
+	GivenName string `bson:"given_name"`
+	Surname   string `bson:"surname"`
 }
 
 // FullName joins the name parts without emitting stray whitespace.
@@ -161,13 +171,13 @@ const (
 // Account is the aggregate root: a Stripe Connect account plus its owners and
 // bank details.
 type Account struct {
-	ID                string
-	Rid               string
-	UserID            string
-	WalletID          string
-	AccountID         string
-	AccountType       string
-	BusinessType      BusinessType
+	ID                string       `bson:"_id,omitempty"`
+	Rid               string       `bson:"rid"`
+	UserID            string       `bson:"user_id"`
+	WalletID          string       `bson:"wallet_id"`
+	AccountID         string       `bson:"account_id"`
+	AccountType       string       `bson:"account_type"`
+	BusinessType      BusinessType `bson:"business_type"`
 	BusinessName      string
 	LegalBusinessName string
 	BusinessTaxID     string
@@ -194,7 +204,8 @@ type Account struct {
 	LegalEntity           map[string]any
 	PostActivationSetup   map[string]any
 	FormattedRequirements map[string]any
-	ConnectAccountPersons []Owner
+	ConnectAccountPersons []Owner                `bson:"-"`
+	StripeConnectPersons  []StripeConnectPerson  `bson:"connect_account_persons,omitempty" json:"-"`
 	Owners                []Owner
 	BankDetails           []BankDetail
 	ActivityLogs          []ActivityLogEntry

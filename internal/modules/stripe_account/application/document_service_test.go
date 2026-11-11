@@ -79,6 +79,7 @@ func TestUploadConnectAccountDocumentsFromIdentitySession_Success(t *testing.T) 
 				DocumentsOfProof: map[string]ProofDocMock{
 					"incorporation": {Document: "company_inc.pdf", ID: "doc_1"},
 				},
+				UltimateBeneficialOwnership: &domain.ProofDoc{Document: "ubo.pdf", ID: "ubo_1"},
 			},
 			Owners: []domain.BusinessCompanyOwner{
 				{
@@ -146,18 +147,21 @@ func TestUploadConnectAccountDocumentsFromIdentitySession_Success(t *testing.T) 
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	if summary.Total != 2 {
-		t.Errorf("expected 2 total documents (1 owner + 1 company), got %d", summary.Total)
+	if summary.Total != 3 {
+		t.Errorf("expected 3 total documents (1 owner + 1 company + 1 UBO), got %d", summary.Total)
 	}
-	if summary.Uploaded != 2 {
-		t.Errorf("expected 2 uploaded documents, got %d", summary.Uploaded)
+	if summary.Uploaded != 3 {
+		t.Errorf("expected 3 uploaded documents, got %d", summary.Uploaded)
 	}
 	if summary.Failed != 0 {
 		t.Errorf("expected 0 failed documents, got %d", summary.Failed)
 	}
 
-	if len(sessionRepo.trackerCalls) != 2 {
-		t.Errorf("expected 2 tracker entries, got %d", len(sessionRepo.trackerCalls))
+	if len(sessionRepo.trackerCalls) != 3 {
+		t.Errorf("expected 3 tracker entries, got %d", len(sessionRepo.trackerCalls))
+	}
+	if sessionRepo.trackerCalls[2].DocumentType != "ultimate_beneficial_ownership_front" || sessionRepo.trackerCalls[2].SourceCompanyDocKey != "ultimate_beneficial_ownership" {
+		t.Errorf("expected UBO tracker entry with source key, got %+v", sessionRepo.trackerCalls[2])
 	}
 	if len(sessionRepo.logs) != 1 {
 		t.Errorf("expected 1 activity log, got %d", len(sessionRepo.logs))

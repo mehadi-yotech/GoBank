@@ -26,6 +26,9 @@ type Client struct {
 // that starts without its database only fails later, on the first request.
 func NewClient(ctx context.Context, cfg config.MongoConfig) (*Client, error) {
 	opts := options.Client().ApplyURI(cfg.URI)
+	// Legacy collections use ObjectId for _id while domain IDs are strings.
+	// Decode those IDs as their hexadecimal representation across repositories.
+	opts.SetBSONOptions(&options.BSONOptions{ObjectIDAsHexString: true})
 	if cfg.MaxPoolSize > 0 {
 		opts.SetMaxPoolSize(cfg.MaxPoolSize)
 	}

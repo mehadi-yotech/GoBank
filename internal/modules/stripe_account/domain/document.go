@@ -1,7 +1,6 @@
 package domain
 
 import (
-	"fmt"
 	"strings"
 	"time"
 )
@@ -37,21 +36,9 @@ type UploadTrackerEntry struct {
 	LastReportedErrorHash     string     `json:"last_reported_error_hash,omitempty" bson:"last_reported_error_hash,omitempty"`
 }
 
-// BuildTrackerKey generates a composite key for deduplicating / merging upload tracker entries.
+// BuildTrackerKey uses document type as the tracker identity.
 func BuildTrackerKey(entry UploadTrackerEntry) string {
-	if entry.SourceOwnerStripePersonID != "" {
-		return fmt.Sprintf("%s::owner::%s", entry.DocumentType, entry.SourceOwnerStripePersonID)
-	}
-	if entry.SourceOwnerTempUserID != "" {
-		return fmt.Sprintf("%s::owner::temp::%s", entry.DocumentType, entry.SourceOwnerTempUserID)
-	}
-	if entry.SourceCompanyDocKey != "" {
-		return fmt.Sprintf("%s::company", entry.DocumentType)
-	}
-	if entry.FilePath != "" {
-		return fmt.Sprintf("%s::%s", entry.DocumentType, entry.FilePath)
-	}
-	return fmt.Sprintf("%s::%s", entry.DocumentType, entry.FileURL)
+	return entry.DocumentType
 }
 
 // UploadSummary provides aggregate stats for document uploads for a session.
@@ -86,7 +73,8 @@ type BusinessCompanyInfo struct {
 }
 
 type CompanyInfoProof struct {
-	DocumentsOfProof map[string]ProofDoc `json:"documents_of_proof" bson:"documents_of_proof"`
+	DocumentsOfProof            map[string]ProofDoc `json:"documents_of_proof" bson:"documents_of_proof"`
+	UltimateBeneficialOwnership *ProofDoc           `json:"ultimate_beneficial_ownership" bson:"ultimate_beneficial_ownership"`
 }
 
 type ProofDoc struct {
@@ -198,6 +186,13 @@ var DocTypeMappings = map[BusinessType]map[string]DocMapping{
 			IsArray:   true,
 			Purpose:   "account_requirement",
 			TypeField: "identity.business_details.documents.company_registration_verification.type",
+			TypeValue: "files",
+		},
+		"ultimate_beneficial_ownership_front": {
+			Field:     "identity.business_details.documents.proof_of_ultimate_beneficial_ownership.files",
+			IsArray:   true,
+			Purpose:   "account_requirement",
+			TypeField: "identity.business_details.documents.proof_of_ultimate_beneficial_ownership.type",
 			TypeValue: "files",
 		},
 		"person_identity_document_front": {

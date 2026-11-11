@@ -94,35 +94,20 @@ func (r *IdentityVerificationSessionRepository) GetGlobalDocumentsByFileIDs(ctx 
 
 	var docs []domain.GlobalDocument
 	for cursor.Next(ctx) {
-		var raw bson.M
-		if err := cursor.Decode(&raw); err != nil {
-			continue
+		var doc domain.GlobalDocument
+		if err := cursor.Decode(&doc); err != nil {
+			return nil, fmt.Errorf("mongo: decode global document: %w", err)
 		}
-
-		doc := domain.GlobalDocument{}
-		if idVal, ok := raw["_id"]; ok {
-			doc.ID = fmt.Sprintf("%v", idVal)
-			if oid, ok := idVal.(bson.ObjectID); ok {
-				doc.ID = oid.Hex()
-			}
+		// global_documents uses Mongo ObjectIDs for _id while the owner
+		// references them as hex strings. Normalize the decoded value so it
+		// matches the file_id keys used by the document gatherer.
+		if oid, err := bson.ObjectIDFromHex(doc.ID); err == nil {
+			doc.ID = oid.Hex()
 		}
-
-		if metaVal, ok := raw["metadata"].(bson.M); ok {
-			if step, ok := metaVal["step"].(string); ok {
-				doc.Metadata.Step = step
-			}
-		}
-
-		if fileVal, ok := raw["file"].(bson.M); ok {
-			if u, ok := fileVal["url"].(string); ok {
-				doc.File.URL = u
-			}
-			if face, ok := fileVal["document_face"].(string); ok {
-				doc.File.DocumentFace = face
-			}
-		}
-
 		docs = append(docs, doc)
+	}
+	if err := cursor.Err(); err != nil {
+		return nil, fmt.Errorf("mongo: iterate global documents: %w", err)
 	}
 
 	return docs, nil
@@ -136,7 +121,12 @@ func (r *IdentityVerificationSessionRepository) UpdateSessionUploadTracker(ctx c
 	var current struct {
 		DocumentUploadTracker []domain.UploadTrackerEntry `bson:"document_upload_tracker"`
 	}
-	_ = coll.FindOne(ctx, bson.M{"session_id": sessionID}).Decode(&current)
+	if err := coll.FindOne(ctx, bson.M{"session_id": sessionID}).Decode(&current); err != nil {
+		if errors.Is(err, mongodriver.ErrNoDocuments) {
+			return domain.ErrNotFound
+		}
+		return fmt.Errorf("mongo: read current session tracker: %w", err)
+	}
 
 	existingMap := make(map[string]domain.UploadTrackerEntry)
 	var orderedKeys []string
@@ -176,9 +166,12 @@ func (r *IdentityVerificationSessionRepository) UpdateSessionUploadTracker(ctx c
 		},
 	}
 
-	_, err := coll.UpdateOne(ctx, bson.M{"session_id": sessionID}, update)
+	res, err := coll.UpdateOne(ctx, bson.M{"session_id": sessionID}, update)
 	if err != nil {
 		return fmt.Errorf("mongo: update session tracker: %w", err)
+	}
+	if res.MatchedCount == 0 {
+		return domain.ErrNotFound
 	}
 
 	return nil

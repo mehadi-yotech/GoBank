@@ -140,6 +140,20 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 			}
 		}
 	}
+	var uboDoc *domain.DocumentToUpload
+	if companyInfo != nil && companyInfo.CompanyInfo != nil {
+		proof := companyInfo.CompanyInfo.UltimateBeneficialOwnership
+		if proof != nil && proof.Document != "" {
+			uboDoc = &domain.DocumentToUpload{
+				Type:     "ultimate_beneficial_ownership_front",
+				FilePath: proof.Document,
+				Source: domain.DocumentSource{
+					CompanyDocKey: "ultimate_beneficial_ownership",
+					CompanyDocID:  proof.ID,
+				},
+			}
+		}
+	}
 
 	// 3. Fetch Stripe Connect Account & Owners from PostgreSQL
 	account, dbOwners, err := s.accountRepo.FindAccountWithOwners(ctx, accountID)
@@ -174,18 +188,36 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 		for _, gd := range globalDocs {
 			globalDocMap[gd.ID] = gd
 		}
+		s.log.Info("resolved owner document references",
+			slog.String("session_id", sessionID),
+			slog.Int("owner_count", len(companyInfo.Owners)),
+			slog.Int("referenced_file_count", len(allFileIDs)),
+			slog.Int("global_document_count", len(globalDocs)),
+		)
 
 		for _, bciOwner := range companyInfo.Owners {
-			stripePersonID := s.resolvePersonID(bciOwner, dbOwners)
+			stripePersonID := s.resolvePersonID(bciOwner, dbOwners, account.StripeConnectPersons)
 
 			for _, f := range bciOwner.Files {
 				gd, ok := globalDocMap[f.FileID]
 				if !ok {
+					s.log.Warn("owner file reference missing from global_documents",
+						slog.String("session_id", sessionID),
+						slog.String("file_id", f.FileID),
+					)
 					continue
 				}
 
 				docType := domain.ResolveDocType(businessType, gd.Metadata.Step, gd.File.DocumentFace)
 				if docType == "" || gd.File.URL == "" {
+					s.log.Warn("owner document skipped during gathering",
+						slog.String("session_id", sessionID),
+						slog.String("file_id", f.FileID),
+						slog.String("business_type", string(businessType)),
+						slog.String("step", gd.Metadata.Step),
+						slog.String("document_face", gd.File.DocumentFace),
+						slog.Bool("has_file_url", gd.File.URL != ""),
+					)
 					continue
 				}
 
@@ -206,6 +238,9 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 
 	if companyDoc != nil {
 		documentsPayload = append(documentsPayload, *companyDoc)
+	}
+	if uboDoc != nil {
+		documentsPayload = append(documentsPayload, *uboDoc)
 	}
 
 	// 5. Upload each document
@@ -279,6 +314,7 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 		if err != nil {
 			tracker.Status = "failed"
 			tracker.Error = fmt.Sprintf("File download failed: %v", err)
+			s.log.Error("document download failed", slog.String("session_id", sessionID), slog.String("document_type", doc.Type), slog.String("file_path", doc.FilePath), slog.String("file_url", doc.FileURL), slog.Any("error", err))
 			cTime := time.Now()
 			tracker.CompletedAt = &cTime
 			results = append(results, tracker)
@@ -293,6 +329,7 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 		if err != nil {
 			tracker.Status = "failed"
 			tracker.Error = fmt.Sprintf("Stripe file upload failed: %v", err)
+			s.log.Error("Stripe file upload failed", slog.String("session_id", sessionID), slog.String("document_type", doc.Type), slog.Any("error", err))
 			cTime := time.Now()
 			tracker.CompletedAt = &cTime
 			results = append(results, tracker)
@@ -323,6 +360,7 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 		if err != nil {
 			tracker.Status = "failed"
 			tracker.Error = fmt.Sprintf("Stripe account update failed: %v", err)
+			s.log.Error("Stripe document attach failed", slog.String("session_id", sessionID), slog.String("document_type", doc.Type), slog.String("stripe_file_id", fileID), slog.Any("error", err))
 			cTime := time.Now()
 			tracker.CompletedAt = &cTime
 			results = append(results, tracker)
@@ -331,6 +369,7 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 		}
 
 		tracker.Status = "uploaded"
+		s.log.Info("document uploaded and attached", slog.String("session_id", sessionID), slog.String("document_type", doc.Type), slog.String("stripe_file_id", fileID))
 		cTime := time.Now()
 		tracker.CompletedAt = &cTime
 		results = append(results, tracker)
@@ -341,6 +380,7 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 	if updateErr := s.sessionRepo.UpdateSessionUploadTracker(ctx, sessionID, results, summary); updateErr != nil {
 		s.log.Error("failed to update session upload tracker in mongo", slog.Any("error", updateErr))
 	}
+	s.log.Info("document upload run summary", slog.String("session_id", sessionID), slog.String("account_id", accountID), slog.Int("total", summary.Total), slog.Int("uploaded", summary.Uploaded), slog.Int("failed", summary.Failed), slog.Int("skipped", summary.Skipped))
 
 	// 7. Node equivalent: IdentityVerificationSessionDbServices.insertActivityLog
 	logAction := "Uploaded documents. The verification process is now in progress with our banking partner."
@@ -371,7 +411,7 @@ func (s *DocumentService) UploadConnectAccountDocumentsFromIdentitySession(ctx c
 }
 
 // resolvePersonID matches a business company owner against DB owners to extract their Stripe person ID. Node equivalent: StripeAccountServices.getDocumentsForConnectAccount_v2.resolvePersonId.
-func (s *DocumentService) resolvePersonID(bciOwner domain.BusinessCompanyOwner, dbOwners []domain.Owner) string {
+func (s *DocumentService) resolvePersonID(bciOwner domain.BusinessCompanyOwner, dbOwners []domain.Owner, connectPersons []domain.StripeConnectPerson) string {
 	for _, o := range dbOwners {
 		if o.SourceTempUserIDFlag != "" && o.SourceTempUserIDFlag == bciOwner.TempUserIDFlag {
 			if o.StripePersonID != "" {
@@ -380,13 +420,11 @@ func (s *DocumentService) resolvePersonID(bciOwner domain.BusinessCompanyOwner, 
 		}
 	}
 
-	for _, o := range dbOwners {
-		if o.Phone == bciOwner.PhoneNumber &&
-			strings.EqualFold(o.FirstName, bciOwner.Fname) &&
-			strings.EqualFold(o.LastName, bciOwner.Lname) {
-			if o.StripePersonID != "" {
-				return o.StripePersonID
-			}
+	for _, person := range connectPersons {
+		if person.Phone == bciOwner.PhoneNumber &&
+			person.GivenName == bciOwner.Fname &&
+			person.Surname == bciOwner.Lname {
+			return person.ID
 		}
 	}
 

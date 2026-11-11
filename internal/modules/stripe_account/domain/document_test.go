@@ -85,7 +85,7 @@ func TestBuildTrackerKey(t *testing.T) {
 		DocumentType:              "person_identity_document_front",
 		SourceOwnerStripePersonID: "person_123",
 	}
-	if got := BuildTrackerKey(entryOwner); got != "person_identity_document_front::owner::person_123" {
+	if got := BuildTrackerKey(entryOwner); got != "person_identity_document_front" {
 		t.Fatalf("unexpected key for owner: %s", got)
 	}
 
@@ -93,7 +93,7 @@ func TestBuildTrackerKey(t *testing.T) {
 		DocumentType:          "person_identity_document_front",
 		SourceOwnerTempUserID: "tmp_456",
 	}
-	if got := BuildTrackerKey(entryTemp); got != "person_identity_document_front::owner::temp::tmp_456" {
+	if got := BuildTrackerKey(entryTemp); got != "person_identity_document_front" {
 		t.Fatalf("unexpected key for temp owner: %s", got)
 	}
 
@@ -101,7 +101,7 @@ func TestBuildTrackerKey(t *testing.T) {
 		DocumentType:        "company_document_front",
 		SourceCompanyDocKey: "certificate_of_incorporation",
 	}
-	if got := BuildTrackerKey(entryCompany); got != "company_document_front::company" {
+	if got := BuildTrackerKey(entryCompany); got != "company_document_front" {
 		t.Fatalf("unexpected key for company doc: %s", got)
 	}
 
@@ -109,7 +109,7 @@ func TestBuildTrackerKey(t *testing.T) {
 		DocumentType: "generic_doc",
 		FilePath:     "uploads/test.pdf",
 	}
-	if got := BuildTrackerKey(entryPath); got != "generic_doc::uploads/test.pdf" {
+	if got := BuildTrackerKey(entryPath); got != "generic_doc" {
 		t.Fatalf("unexpected key for file path: %s", got)
 	}
 }

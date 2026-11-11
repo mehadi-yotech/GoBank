@@ -28,6 +28,17 @@ func NewAccountRepository(client *sharedmongo.Client, crypto domain.CryptoPort) 
 }
 
 func (r *AccountRepository) Create(ctx context.Context, account *domain.Account) error {
+	if len(account.StripeConnectPersons) == 0 && len(account.ConnectAccountPersons) > 0 {
+		account.StripeConnectPersons = make([]domain.StripeConnectPerson, 0, len(account.ConnectAccountPersons))
+		for _, person := range account.ConnectAccountPersons {
+			account.StripeConnectPersons = append(account.StripeConnectPersons, domain.StripeConnectPerson{
+				ID:        person.StripePersonID,
+				Phone:     person.Phone,
+				GivenName: person.FirstName,
+				Surname:   person.LastName,
+			})
+		}
+	}
 	if account.ID == "" { account.ID = account.AccountID }
 	if account.AccountID == "" { account.AccountID = account.ID }
 	if account.CreatedAt.IsZero() { account.CreatedAt = account.UpdatedAt }
@@ -90,6 +101,17 @@ func (r *AccountRepository) FindAccountWithOwners(ctx context.Context, accountID
 			b.SortCode = r.crypto.DecryptIfCiphertext(b.SortCode)
 			b.AccountNumber = r.crypto.DecryptIfCiphertext(b.AccountNumber)
 			b.AccountHolderName = r.crypto.DecryptIfCiphertext(b.AccountHolderName)
+		}
+	}
+	if len(account.ConnectAccountPersons) == 0 && len(account.StripeConnectPersons) > 0 {
+		account.ConnectAccountPersons = make([]domain.Owner, 0, len(account.StripeConnectPersons))
+		for _, person := range account.StripeConnectPersons {
+			account.ConnectAccountPersons = append(account.ConnectAccountPersons, domain.Owner{
+				StripePersonID: person.ID,
+				Phone:          person.Phone,
+				FirstName:      person.GivenName,
+				LastName:       person.Surname,
+			})
 		}
 	}
 	return &account, account.Owners, nil
