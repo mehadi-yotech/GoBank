@@ -133,12 +133,15 @@ func run() error {
 		Clock:       domain.ClockFunc(time.Now),
 		Logger:      log,
 	})
+	webhookSvc := application.NewWebhookService(accountRepo, stripeClient, docQueue, log, sessionRepo, accountRepo, accountRepo)
 
 	handler := presentation.NewHandler(presentation.HandlerOptions{
-		Accounts:  accountSvc,
-		Documents: docSvc,
-		Health:    health,
-		Log:       log,
+		Accounts:      accountSvc,
+		Documents:     docSvc,
+		Webhooks:      webhookSvc,
+		WebhookSecret: cfg.Stripe.WebhookSecret,
+		Health:        health,
+		Log:           log,
 	})
 
 	router := presentation.NewRouter(presentation.RouterOptions{

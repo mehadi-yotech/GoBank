@@ -26,12 +26,20 @@ type RouterOptions struct {
 // knownRoutes lists the registered paths, used only to tell a wrong method
 // apart from a genuinely unknown path.
 var knownRoutes = map[string]struct{}{
-	"/healthz":               {},
-	"/stripe-account/create": {},
+	"/healthz":                                  {},
+	"/stripe-account/create":                    {},
+	"/stripe-account/webhook":                   {},
+	"/stripe-account/webhook/external-accounts": {},
 }
 
 func isKnownRoute(path string) bool {
 	if strings.HasPrefix(path, "/stripe-account/upload-files-for-session/") {
+		return true
+	}
+	if strings.HasPrefix(path, "/stripe-account/") && strings.HasSuffix(path, "/info-backfill") {
+		return true
+	}
+	if strings.HasPrefix(path, "/stripe-account/") && strings.HasSuffix(path, "/info-backfill/run") {
 		return true
 	}
 	_, ok := knownRoutes[path]
@@ -50,6 +58,8 @@ func NewRouter(opts RouterOptions) http.Handler {
 	protected := http.NewServeMux()
 	protected.HandleFunc("POST /stripe-account/create", h.CreateNewStripeAccount)
 	protected.HandleFunc("POST /stripe-account/upload-files-for-session/{session_id}", h.UploadSessionFilesToConnectAccount)
+	protected.HandleFunc("GET /stripe-account/{id}/info-backfill", h.GetAccountInfoBackfillState)
+	protected.HandleFunc("POST /stripe-account/{id}/info-backfill/run", h.RunAccountInfoBackfill)
 
 	var guarded http.Handler = protected
 	if secret := strings.TrimSpace(opts.Auth.Secret); secret != "" {
@@ -63,8 +73,12 @@ func NewRouter(opts RouterOptions) http.Handler {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", h.Health)
+	mux.HandleFunc("POST /stripe-account/webhook", h.ReceiveWebhookEvents)
+	mux.HandleFunc("POST /stripe-account/webhook/external-accounts", h.ReceiveExternalAccountsWebhookEvents)
 	mux.Handle("POST /stripe-account/create", guarded)
 	mux.Handle("POST /stripe-account/upload-files-for-session/{session_id}", guarded)
+	mux.Handle("GET /stripe-account/{id}/info-backfill", guarded)
+	mux.Handle("POST /stripe-account/{id}/info-backfill/run", guarded)
 
 	// ServeMux answers unknown paths with plain text, so this fallback produces
 	// JSON 404/405 itself to keep both codes correct.

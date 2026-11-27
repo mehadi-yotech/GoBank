@@ -502,6 +502,86 @@ func (c *StripeClient) UpdatePerson(ctx context.Context, connectAccountID, perso
 	return c.doRequest(ctx, "UpdatePerson", http.MethodPost, path, payload, headers, nil)
 }
 
+// RetrieveRelatedObject fetches the relative URL included in a Stripe v2 event.
+func (c *StripeClient) RetrieveRelatedObject(ctx context.Context, relativeURL string) (map[string]any, error) {
+	path := strings.TrimSpace(relativeURL)
+	if path == "" || !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") {
+		return nil, fmt.Errorf("platform: invalid Stripe related-object URL")
+	}
+	var result map[string]any
+	if err := c.doRequest(ctx, "RetrieveRelatedObject", http.MethodGet, path, nil, nil, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+// RetrieveConnectAccount retrieves the current Stripe account snapshot used by
+// account.updated and configuration/identity/requirements webhook events.
+func (c *StripeClient) RetrieveConnectAccount(ctx context.Context, accountID string) (map[string]any, error) {
+	path := fmt.Sprintf("/v2/core/accounts/%s?include=requirements&include=future_requirements&include=configuration.merchant&include=identity&include=defaults&include=configuration.card_creator&include=configuration.storer&include=configuration.recipient", accountID)
+	var result map[string]any
+	if err := c.doRequest(ctx, "RetrieveConnectAccount", http.MethodGet, path, nil, nil, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *StripeClient) RetrieveAllConnectPersons(ctx context.Context, accountID string) ([]map[string]any, error) {
+	path := fmt.Sprintf("/v2/core/accounts/%s/persons?limit=20", accountID)
+	persons := make([]map[string]any, 0)
+	for page := 0; page < 5 && path != ""; page++ {
+		result, err := c.RetrieveRelatedObject(ctx, path)
+		if err != nil {
+			return nil, fmt.Errorf("retrieve Stripe account persons: %w", err)
+		}
+		if rows, ok := result["data"].([]any); ok {
+			for _, row := range rows {
+				if person, ok := row.(map[string]any); ok {
+					persons = append(persons, person)
+				}
+			}
+		}
+		next, _ := result["next_page_url"].(string)
+		if next == "" {
+			path = ""
+		} else if strings.HasPrefix(next, "/") && !strings.HasPrefix(next, "//") {
+			path = next
+		} else {
+			return nil, fmt.Errorf("Stripe returned invalid persons page URL")
+		}
+	}
+	return persons, nil
+}
+
+func (c *StripeClient) CreateTreasuryFinancialAccount(ctx context.Context, accountID, idempotencyKey string, payload map[string]any) (map[string]any, error) {
+	headers := map[string]string{"Stripe-Context": accountID, "Stripe-Version": "2025-12-15.preview"}
+	if idempotencyKey != "" {
+		headers["Idempotency-Key"] = idempotencyKey
+	}
+	var result map[string]any
+	if err := c.doRequest(ctx, "CreateTreasuryFinancialAccount", http.MethodPost, "/v2/money_management/financial_accounts", payload, headers, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *StripeClient) RetrieveTreasuryFinancialAccount(ctx context.Context, accountID, financialAccountID string) (map[string]any, error) {
+	var result map[string]any
+	if err := c.doRequest(ctx, "RetrieveTreasuryFinancialAccount", http.MethodGet, "/v2/money_management/financial_accounts/"+financialAccountID, nil, map[string]string{"Stripe-Version": "2025-12-15.preview", "Stripe-Context": accountID}, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
+func (c *StripeClient) CreateTreasuryFinancialAddress(ctx context.Context, accountID string, payload map[string]any) (map[string]any, error) {
+	var result map[string]any
+	headers := map[string]string{"Stripe-Context": accountID, "Stripe-Version": "2025-12-15.preview"}
+	if err := c.doRequest(ctx, "CreateTreasuryFinancialAddress", http.MethodPost, "/v2/money_management/financial_addresses", payload, headers, &result); err != nil {
+		return nil, err
+	}
+	return result, nil
+}
+
 // UploadFile uploads a document to the Stripe Files API using multipart/form-data.
 func (c *StripeClient) UploadFile(ctx context.Context, purpose, fileName, contentType string, content []byte) (string, error) {
 	if purpose == "" {

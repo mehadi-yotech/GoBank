@@ -24,6 +24,7 @@ type IdentityVerificationSessionRepository struct {
 }
 
 var _ domain.IdentityVerificationSessionRepository = (*IdentityVerificationSessionRepository)(nil)
+var _ domain.WebhookRequirementsRepository = (*IdentityVerificationSessionRepository)(nil)
 
 // NewIdentityVerificationSessionRepository builds a new MongoDB session repository.
 func NewIdentityVerificationSessionRepository(client *mongo.Client) *IdentityVerificationSessionRepository {
@@ -193,4 +194,161 @@ func (r *IdentityVerificationSessionRepository) InsertActivityLog(ctx context.Co
 	}
 
 	return nil
+}
+
+func (r *IdentityVerificationSessionRepository) FindIdentitySessionIDByAccountID(ctx context.Context, accountID string) (string, error) {
+	var session struct {
+		SessionID string `bson:"session_id"`
+	}
+	err := r.client.Collection(collIdentitySession).FindOne(ctx, bson.M{"stripe_connect_account_id": accountID}).Decode(&session)
+	if err != nil {
+		if errors.Is(err, mongodriver.ErrNoDocuments) {
+			return "", domain.ErrNotFound
+		}
+		return "", fmt.Errorf("mongo: find identity session by Stripe account: %w", err)
+	}
+	return session.SessionID, nil
+}
+
+// ReportStripeRequirementError applies Node's update_error_report behavior to
+// uploaded tracker documents, targeting the source company proof or owner file.
+func (r *IdentityVerificationSessionRepository) ReportStripeRequirementError(ctx context.Context, requirement domain.StripeRequirementError) ([]domain.ReportedRequirementError, error) {
+	var session domain.IdentitySession
+	if err := r.client.Collection(collIdentitySession).FindOne(ctx, bson.M{"session_id": requirement.SessionID}).Decode(&session); err != nil {
+		if errors.Is(err, mongodriver.ErrNoDocuments) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, fmt.Errorf("mongo: load requirement session: %w", err)
+	}
+	var company bson.M
+	if err := r.client.Collection(collBusinessCompanyInfo).FindOne(ctx, bson.M{"session_id": requirement.SessionID}).Decode(&company); err != nil {
+		if errors.Is(err, mongodriver.ErrNoDocuments) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, fmt.Errorf("mongo: load requirement business info: %w", err)
+	}
+
+	updates := make([]domain.ReportedRequirementError, 0)
+	for _, tracker := range session.DocumentUploadTracker {
+		if tracker.Status != "uploaded" || !containsRequirementType(requirement.DocumentTypes, tracker.DocumentType) || tracker.LastReportedErrorHash == requirement.ErrorHash {
+			continue
+		}
+		var update bson.M
+		if requirement.ReportType == "company" && tracker.SourceCompanyDocKey != "" {
+			companyInfo, _ := company["companyInfo"].(bson.M)
+			docs, _ := companyInfo["documents_of_proof"].(bson.M)
+			key := tracker.SourceCompanyDocKey
+			if len(docs) == 0 {
+				continue
+			}
+			if _, ok := docs[key]; !ok {
+				for candidate := range docs {
+					key = candidate
+					break
+				}
+			}
+			if key == "" {
+				continue
+			}
+			update = bson.M{
+				"$push": bson.M{fmt.Sprintf("companyInfo.documents_of_proof.%s.external_errors", key): bson.M{"$each": requirement.Errors}},
+				"$set":  bson.M{fmt.Sprintf("companyInfo.documents_of_proof.%s.verification_status", key): "rejected"},
+			}
+			updates = append(updates, domain.ReportedRequirementError{DocumentType: tracker.DocumentType, CompanyDocumentID: tracker.SourceCompanyDocID, ErrorHash: requirement.ErrorHash})
+		} else if requirement.ReportType == "owner" && tracker.SourceOwnerTempUserID != "" {
+			if requirement.PersonID != "" && tracker.SourceOwnerStripePersonID != "" && tracker.SourceOwnerStripePersonID != requirement.PersonID {
+				continue
+			}
+			ownerIndex, fileIndex := findOwnerFileIndices(company, tracker.SourceOwnerTempUserID, tracker.SourceOwnerFileID)
+			if ownerIndex < 0 || fileIndex < 0 {
+				continue
+			}
+			base := fmt.Sprintf("owners.%d.files.%d", ownerIndex, fileIndex)
+			update = bson.M{
+				"$push": bson.M{base + ".external_errors": bson.M{"$each": requirement.Errors}},
+				"$set":  bson.M{base + ".verification_status": "rejected"},
+			}
+			updates = append(updates, domain.ReportedRequirementError{DocumentType: tracker.DocumentType, OwnerFileID: tracker.SourceOwnerFileID, ErrorHash: requirement.ErrorHash})
+		}
+		if update != nil {
+			if _, err := r.client.Collection(collBusinessCompanyInfo).UpdateOne(ctx, bson.M{"session_id": requirement.SessionID}, update); err != nil {
+				return updates, fmt.Errorf("mongo: update requirement document: %w", err)
+			}
+		}
+	}
+	return updates, nil
+}
+
+func (r *IdentityVerificationSessionRepository) MarkRequirementErrorsReported(ctx context.Context, sessionID string, updates []domain.ReportedRequirementError) error {
+	if len(updates) == 0 {
+		return nil
+	}
+	coll := r.client.Collection(collIdentitySession)
+	var session domain.IdentitySession
+	if err := coll.FindOne(ctx, bson.M{"session_id": sessionID}).Decode(&session); err != nil {
+		return fmt.Errorf("mongo: reload requirement tracker: %w", err)
+	}
+	for i := range session.DocumentUploadTracker {
+		for _, update := range updates {
+			tracker := &session.DocumentUploadTracker[i]
+			if tracker.DocumentType != update.DocumentType {
+				continue
+			}
+			if update.OwnerFileID != "" && tracker.SourceOwnerFileID != update.OwnerFileID {
+				continue
+			}
+			if update.CompanyDocumentID != "" && tracker.SourceCompanyDocID != update.CompanyDocumentID {
+				continue
+			}
+			tracker.LastReportedErrorHash = update.ErrorHash
+		}
+	}
+	_, err := coll.UpdateOne(ctx, bson.M{"session_id": sessionID}, bson.M{"$set": bson.M{"document_upload_tracker": session.DocumentUploadTracker}})
+	if err != nil {
+		return fmt.Errorf("mongo: mark requirement errors reported: %w", err)
+	}
+	return nil
+}
+
+func (r *IdentityVerificationSessionRepository) RejectIdentitySession(ctx context.Context, sessionID string) error {
+	_, err := r.client.Collection(collIdentitySession).UpdateOne(ctx, bson.M{"session_id": sessionID}, bson.M{"$set": bson.M{"status": "rejected", "stripe_connect_account_initiation_info.stage": "rejected"}})
+	if err != nil {
+		return fmt.Errorf("mongo: reject identity session: %w", err)
+	}
+	return nil
+}
+
+func (r *IdentityVerificationSessionRepository) AppendRequirementErrorActivity(ctx context.Context, sessionID string, entry domain.SessionActivityLog) error {
+	_, err := r.client.Collection(collIdentitySession).UpdateOne(ctx, bson.M{"session_id": sessionID}, bson.M{"$push": bson.M{"activity_log": entry}})
+	if err != nil {
+		return fmt.Errorf("mongo: append requirement activity: %w", err)
+	}
+	return nil
+}
+
+func containsRequirementType(types []string, value string) bool {
+	for _, candidate := range types {
+		if candidate == value {
+			return true
+		}
+	}
+	return false
+}
+
+func findOwnerFileIndices(company bson.M, tempUserID, fileID string) (int, int) {
+	owners, _ := company["owners"].(bson.A)
+	for oi, rawOwner := range owners {
+		owner, _ := rawOwner.(bson.M)
+		if owner["temp_user_id_flag"] != tempUserID {
+			continue
+		}
+		files, _ := owner["files"].(bson.A)
+		for fi, rawFile := range files {
+			file, _ := rawFile.(bson.M)
+			if file["file_id"] == fileID {
+				return oi, fi
+			}
+		}
+	}
+	return -1, -1
 }

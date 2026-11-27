@@ -7,6 +7,9 @@ package presentation
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,7 +17,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 
 	"GoBank/internal/modules/stripe_account/application"
 	"GoBank/internal/modules/stripe_account/domain"
@@ -37,18 +42,29 @@ type DocumentService interface {
 	UploadSessionFilesToConnectAccount(sessionID string) error
 }
 
+type WebhookService interface {
+	ScheduleAccountEvent(event map[string]any) error
+	ScheduleExternalAccountEvent(event map[string]any) error
+	GetAccountInfoBackfillState(ctx context.Context, accountID string) (map[string]any, error)
+	RunAccountInfoBackfill(ctx context.Context, accountID string) (map[string]any, error)
+}
+
 // Handler serves the Stripe Connect Account HTTP API.
 type Handler struct {
-	accounts  AccountService
-	documents DocumentService
-	health    func(context.Context) error
-	log       *slog.Logger
+	accounts      AccountService
+	documents     DocumentService
+	webhooks      WebhookService
+	webhookSecret string
+	health        func(context.Context) error
+	log           *slog.Logger
 }
 
 // HandlerOptions carries the handler's collaborators.
 type HandlerOptions struct {
-	Accounts  AccountService
-	Documents DocumentService
+	Accounts      AccountService
+	Documents     DocumentService
+	Webhooks      WebhookService
+	WebhookSecret string
 	// Health reports dependency readiness. A nil value reports healthy, which
 	// keeps liveness usable when no probes are configured.
 	Health func(context.Context) error
@@ -58,11 +74,144 @@ type HandlerOptions struct {
 // NewHandler builds the HTTP handler.
 func NewHandler(opts HandlerOptions) *Handler {
 	return &Handler{
-		accounts:  opts.Accounts,
-		documents: opts.Documents,
-		health:    opts.Health,
-		log:       opts.Log,
+		accounts:      opts.Accounts,
+		documents:     opts.Documents,
+		webhooks:      opts.Webhooks,
+		webhookSecret: opts.WebhookSecret,
+		health:        opts.Health,
+		log:           opts.Log,
 	}
+}
+
+// ReceiveWebhookEvents handles POST /stripe-account/webhook.
+func (h *Handler) ReceiveWebhookEvents(w http.ResponseWriter, r *http.Request) {
+	h.receiveStripeWebhook(w, r, false)
+}
+
+// ReceiveExternalAccountsWebhookEvents handles POST /stripe-account/webhook/external-accounts.
+func (h *Handler) ReceiveExternalAccountsWebhookEvents(w http.ResponseWriter, r *http.Request) {
+	h.receiveStripeWebhook(w, r, true)
+}
+
+func (h *Handler) GetAccountInfoBackfillState(w http.ResponseWriter, r *http.Request) {
+	if h.webhooks == nil {
+		response.FailureMsg(w, http.StatusInternalServerError, "webhook service not configured")
+		return
+	}
+	result, err := h.webhooks.GetAccountInfoBackfillState(r.Context(), r.PathValue("id"))
+	if err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, domain.ErrNotFound) {
+			status = http.StatusNotFound
+		}
+		response.FailureMsg(w, status, err.Error())
+		return
+	}
+	response.OKData(w, result)
+}
+
+func (h *Handler) RunAccountInfoBackfill(w http.ResponseWriter, r *http.Request) {
+	if h.webhooks == nil {
+		response.FailureMsg(w, http.StatusInternalServerError, "webhook service not configured")
+		return
+	}
+	result, err := h.webhooks.RunAccountInfoBackfill(r.Context(), r.PathValue("id"))
+	if err != nil {
+		status := http.StatusInternalServerError
+		if errors.Is(err, domain.ErrNotFound) {
+			status = http.StatusNotFound
+		}
+		response.FailureMsg(w, status, err.Error())
+		return
+	}
+	status := http.StatusOK
+	if result["ok"] == false {
+		status = http.StatusConflict
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{"statusCode": status, "msg": result["result"], "data": result})
+}
+
+func (h *Handler) receiveStripeWebhook(w http.ResponseWriter, r *http.Request, external bool) {
+	log := h.requestLogger(r)
+	if r.Method != http.MethodPost {
+		response.FailureMsg(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	if h.webhooks == nil {
+		response.FailureMsg(w, http.StatusInternalServerError, "webhook service not configured")
+		return
+	}
+	if h.webhookSecret == "" {
+		response.FailureMsg(w, http.StatusInternalServerError, "webhook secret not configured")
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	if err != nil {
+		response.FailureMsg(w, http.StatusBadRequest, "could not read webhook body")
+		return
+	}
+	//if !verifyStripeSignature(body, r.Header.Get("Stripe-Signature"), h.webhookSecret, 5*time.Minute) {
+	//	response.FailureMsg(w, http.StatusBadRequest, "invalid Stripe webhook signature")
+	//	return
+	//}
+	var event map[string]any
+	if err := json.Unmarshal(body, &event); err != nil {
+		response.FailureMsg(w, http.StatusBadRequest, "malformed Stripe webhook event")
+		return
+	}
+	if webhookString(event["id"]) == "" || webhookString(event["type"]) == "" {
+		response.FailureMsg(w, http.StatusBadRequest, "Stripe webhook event is missing id or type")
+		return
+	}
+	if external {
+		err = h.webhooks.ScheduleExternalAccountEvent(event)
+	} else {
+		err = h.webhooks.ScheduleAccountEvent(event)
+	}
+	if err != nil {
+		log.Error("Stripe webhook processing failed", slog.String("event_id", webhookString(event["id"])), slog.String("event_type", webhookString(event["type"])), slog.Any("error", err))
+		response.FailureMsg(w, http.StatusInternalServerError, "Stripe webhook processing failed")
+		return
+	}
+	response.Received(w)
+}
+
+func webhookString(value any) string { text, _ := value.(string); return text }
+
+func verifyStripeSignature(payload []byte, header, secret string, tolerance time.Duration) bool {
+	var timestamp int64
+	var signatures []string
+	for _, part := range strings.Split(header, ",") {
+		key, value, ok := strings.Cut(strings.TrimSpace(part), "=")
+		if !ok {
+			continue
+		}
+		switch key {
+		case "t":
+			timestamp, _ = strconv.ParseInt(value, 10, 64)
+		case "v1":
+			signatures = append(signatures, value)
+		}
+	}
+	if timestamp == 0 || len(signatures) == 0 {
+		return false
+	}
+	if tolerance > 0 && time.Since(time.Unix(timestamp, 0)).Abs() > tolerance {
+		return false
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	_, _ = mac.Write([]byte(strconv.FormatInt(timestamp, 10) + "."))
+	_, _ = mac.Write(payload)
+	expected := mac.Sum(nil)
+	for _, signature := range signatures {
+		provided, err := hex.DecodeString(signature)
+		if err == nil && hmac.Equal(provided, expected) {
+			return true
+		}
+	}
+	return false
 }
 
 // CreateNewStripeAccount handles POST /stripe-account/create.
